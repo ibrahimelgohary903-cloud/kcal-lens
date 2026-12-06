@@ -122,7 +122,7 @@ $('sl').oninput=function(){grams=+this.value;desc()};
 $('add').onclick=function(){var f=food(),k=grams/100;var nm=f.name,kc=r(f.kcal*k);addItem({name:f.name,u:f.l?'ml':'g',g:grams,kcal:r(f.kcal*k),p:r(f.p*k),c:r(f.c*k),f:r(f.f*k)},f);var id=window.__lastId;resetAdd();showAdded([id],nm,kc)};
 function renderKey(){var K=$('keybox');K.innerHTML='';
  /* the app ships with a key, so nobody is ever asked for one. A saved key of their own wins. */
- var own=ls.get('gemini.key','')||'';key=own||builtinKey;
+ var own=ls.get('gemini.key','')||'';key=own||builtinKey||((window.MM_CONFIG&&window.MM_CONFIG.geminiProxy)?'proxy':'');
  var state=own?'own':(builtinKey?'builtin':'none');
  var st=el('div','row');st.style.alignItems='center';var dot=el('span',null,'');dot.style.cssText='width:10px;height:10px;border-radius:50%;flex:none;background:'+(state==='none'?'#ff7a3d':'#3ddc84');st.appendChild(dot);
  st.appendChild(el('b',null,state==='own'?'Your own key is saved on this phone':(state==='builtin'?'Using the built-in key':'No key yet')));K.appendChild(st);
