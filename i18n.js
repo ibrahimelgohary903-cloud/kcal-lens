@@ -283,11 +283,33 @@
     "OK": "تم",
     "Diagnostics": "التشخيص",
     "What is stopping notifications on this phone, and the one tap that fixes each line.": "إيه اللي مانع الإشعارات على الموبايل ده، والخطوة الواحدة اللي تصلّح كل سطر.",
+    "The photo is sent to the Kcal Lens reading service. Estimates are approximate.": "الصورة بتروح لخدمة قراءة الأكل بتاعة Kcal Lens. الأرقام تقديرية.",
+    "One page for your doctor in Arabic or English: daily averages, carbs per meal in Egyptian units, your heaviest days and your weight trend. Information only, not medical advice.": "صفحة واحدة للدكتور بالعربي أو الإنجليزي: المتوسط اليومي، الكاربس لكل وجبة بالوحدات المصرية، أتقل أيامك، واتجاه وزنك. معلومات بس، مش نصيحة طبية.",
+    "Log your weight here to see how it changes over time. It is also what your daily targets are worked out from.": "سجّل وزنك هنا عشان تشوف بيتغير إزاي مع الوقت. ومنه كمان بنحسب هدفك اليومي.",
+    "Add age, height and weight to get your own targets. These are default values.": "ضيف سنك وطولك ووزنك عشان تطلعلك أهدافك. الأرقام دي افتراضية.",
+    "Tell it how your home cooks a dish, and every photo or voice note after that uses your version instead of the generic one.": "قولّه بيتكم بيعمل الطبق إزاي، وبعد كده أي صورة أو تسجيل صوتي هيستخدم نسختك بدل النسخة العامة.",
+    "Sign in to keep your data on every phone. Or use the app without an account, data stays on this phone.": "سجّل الدخول عشان بياناتك تفضل معاك على أي موبايل. أو استخدم التطبيق من غير حساب، والبيانات تفضل على الموبايل ده.",
+    "kcal/100 g": "سعرة/100 جم",
+    "Nothing saved yet. Star an item or add one and it shows here.": "لسه مفيش حاجة محفوظة. نجم أي صنف أو ضيف واحد وهيتشال هنا.",
+    "Nothing found. Try another word or estimate it with AI below.": "مفيش نتايج. جرّب كلمة تانية أو خلي الذكاء يقدّره من تحت.",
+    "Change Accent": "غيّر اللون الأساسي",
+    "Change Second colour": "غيّر اللون التاني",
+    "Change Highlight": "غيّر لون التنبيه",
+    "Light or dark": "فاتح أو غامق",
+    "Language": "اللغة",
+    "Voice note": "ملاحظة صوتية",
+    "Item name": "اسم الصنف",
+    "Calories for this item": "سعرات الصنف",
+    "Amount in grams": "الكمية بالجرام",
+    "Amount in ml": "الكمية بالمللي",
+    "Stop recording": "وقّف التسجيل",
+    "Record a voice note": "سجّل ملاحظة صوتية",
     "English": "English"
   };
 
   /* sentences with numbers in them */
   var ARP = [
+    [/^(\d+) dishes? saved\. When Kcal Lens recognises one in a photo or voice note it uses your version\.$/, function (m) { return m[1] + ' طبق محفوظ. لما Kcal Lens يعرف واحد منهم في صورة أو تسجيل صوتي بيستخدم نسختك.'; }],
     [/^(\d[\d,]*)\s*kcal left of\s*(\d[\d,]*)$/, function (m) { return 'فاضل ' + m[1] + ' سعرة من ' + m[2]; }],
     [/^(\d[\d,]*)\s*kcal over\s*(\d[\d,]*)$/, function (m) { return 'زيادة ' + m[1] + ' سعرة عن ' + m[2]; }],
     [/^(\d+) of (\d+) glasses$/, function (m) { return m[1] + ' من ' + m[2] + ' كوباية'; }],
@@ -324,6 +346,13 @@
     [/^Last checked at (.+)\.$/, function (m) { return 'آخر تجربة الساعة ' + m[1] + '.'; }],
     [/^The key works\. (.+) answered\.\s+Checked at (.+)\.$/, function (m) { return 'المفتاح شغال. ' + m[1] + ' رد. اتجرب الساعة ' + m[2] + '.'; }],
     [/^(.+?)\s+Checked at (.+)\.$/, function (m) { return tr(m[1]) + ' اتجرب الساعة ' + m[2] + '.'; }],
+    [/^(\d+) results? in all categories$/, function (m) { return m[1] + ' نتيجة في كل الأقسام'; }],
+    [/^(.+) 15 minutes earlier$/, function (m) { return 'قبل ' + tr(m[1]) + ' بـ15 دقيقة'; }],
+    [/^(.+) 15 minutes later$/, function (m) { return 'بعد ' + tr(m[1]) + ' بـ15 دقيقة'; }],
+    [/^(.+) reminder time$/, function (m) { return 'وقت تذكير ' + tr(m[1]); }],
+    [/^Remove (.+)$/, function (m) { return 'امسح ' + tr(m[1]); }],
+    [/^Less of (.+)$/, function (m) { return 'أقل من ' + tr(m[1]); }],
+    [/^More of (.+)$/, function (m) { return 'أكتر من ' + tr(m[1]); }],
     [/^Gemini answered with an error \((.+)\)\. Try again in a moment\.$/, function (m) { return 'Gemini رد بخطأ (' + m[1] + '). جرب تاني بعد لحظة.'; }]
   ];
 
