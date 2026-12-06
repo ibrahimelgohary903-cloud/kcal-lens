@@ -1,0 +1,22 @@
+name: assemble
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble site from parts
+        run: |
+          set -e
+          cat kcal-parts/kpart-*.b64 | tr -d '\r' | base64 -d > /tmp/site.zip
+          unzip -o -q /tmp/site.zip -d .
+          rm -rf kcal-parts .github/workflows/publish.yml
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add Kcal Lens web app files" || echo "no changes"
+          git push
