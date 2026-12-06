@@ -1,6 +1,7 @@
 /* Kcal Lens web: keep the app shell on the phone so it opens without a network.
-   Anything that talks to Supabase or the Gemini proxy goes straight to the network, never the cache. */
-var CACHE = 'kcal-lens-v1';
+   Anything that talks to Supabase or the Gemini proxy goes straight to the network, never the cache.
+   config.js is network-first: it carries the proxy URL, so a config change must never be stuck behind an old cache. */
+var CACHE = 'kcal-lens-v2';
 var SHELL = ['./', 'index.html', 'app.css', 'cairo.css', 'manifest.webmanifest',
   'i18n.js', 'web.js', 'data.js', 'accent.js', 'picker.js', 'foods.js', 'egcsv.js', 'drinks.js',
   'store.js', 'voice.js', 'app.js', 'config.js', 'kitchen.js', 'doctor.js', 'review.js',
@@ -24,6 +25,16 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
   if (url.origin !== location.origin) return;
+  if (url.pathname.slice(-10) === '/config.js') {
+    e.respondWith(
+      fetch(req, { cache: 'no-store' }).then(function (r) {
+        var copy = r.clone();
+        caches.open(CACHE).then(function (c) { c.put(req, copy); }).catch(function () { });
+        return r;
+      }).catch(function () { return caches.match(req); })
+    );
+    return;
+  }
   e.respondWith(
     caches.match(req).then(function (hit) {
       return hit || fetch(req).then(function (r) {
