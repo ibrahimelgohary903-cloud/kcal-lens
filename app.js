@@ -272,6 +272,7 @@ function renderEdit(){
   if(!ids.length){if(window.toast)toast('Nothing to save yet');return}
   keepVoice(ids[0]);resetAdd();
   showAdded(ids,nms.length>2?nms.slice(0,2).join(', ')+' +'+(nms.length-2):nms.join(', '),r(kk));
+  if(window.__kcalSaved)try{window.__kcalSaved()}catch(e){}
  };
  R.appendChild(sv);
  var sk=el('button','btn ghost','Skip');sk.style.marginTop='8px';sk.onclick=function(){resetAdd()};R.appendChild(sk);
