@@ -1,11 +1,11 @@
 /* Kcal Lens web: keep the app shell on the phone so it opens without a network.
    Anything that talks to Supabase or the Gemini proxy goes straight to the network, never the cache.
    config.js is network-first: it carries the proxy URL, so a config change must never be stuck behind an old cache. */
-var CACHE = 'kcal-lens-v4';
+var CACHE = 'kcal-lens-v5';
 var SHELL = ['./', 'index.html', 'app.css', 'cairo.css', 'manifest.webmanifest',
   'i18n.js', 'web.js', 'data.js', 'accent.js', 'picker.js', 'foods.js', 'egcsv.js', 'drinks.js',
   'store.js', 'voice.js', 'app.js', 'config.js', 'kitchen.js', 'doctor.js', 'review.js',
-  'settings.js', 'ui.js', 'sync.js', 'doctor.html', 'bloom.html', 'icon-192.png', 'icon-512.png', 'icon-180.png'];
+  'settings.js', 'ui.js', 'sync.js', 'doctor.html', 'bloom.html', 'icon-192.png', 'icon-512.png', 'icon-180.png', 'notif2.js', 'refresh3.js'];
 
 self.addEventListener('install', function (e) {
   self.skipWaiting();
