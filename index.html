@@ -1,7 +1,7 @@
 <!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Kcal Lens</title><meta name="color-scheme" content="dark light"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="cairo.css"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#05070d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kcal Lens"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="icon-180.png">
-<script>(function(){try{var t=JSON.parse(localStorage.getItem('kl.theme')||'"system"');var m=window.matchMedia('(prefers-color-scheme: light)');var f=function(){var d=t==='system'?(m.matches?'light':'dark'):t;document.documentElement.setAttribute('data-theme',d);try{document.documentElement.style.colorScheme=d}catch(e){}};f();if(m.addEventListener)m.addEventListener('change',function(){if(t==='system')f()})}catch(e){}})()</script><script src="i18n.js"></script><script src="web.js"></script></head>
+<title>Kcal Lens</title><meta name="color-scheme" content="dark light"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="cairo.css"><link rel="manifest" href="manifest.webmanifest">
+<script>(function(){try{var t=JSON.parse(localStorage.getItem('kl.theme')||'"system"');var m=window.matchMedia('(prefers-color-scheme: light)');var f=function(){var d=t==='system'?(m.matches?'light':'dark'):t;document.documentElement.setAttribute('data-theme',d);try{document.documentElement.style.colorScheme=d}catch(e){}};f();if(m.addEventListener)m.addEventListener('change',function(){if(t==='system')f()})}catch(e){}})()</script><script src="i18n.js"></script></head>
 <body><div id="intro" aria-hidden="true"><iframe id="bloom" src="bloom.html" title="Kcal Lens"></iframe></div>
 <div id="upscr" hidden style="position:fixed;inset:0;z-index:50;background:#05070dee;display:flex;align-items:center;justify-content:center;padding:24px"><div class="card" style="max-width:380px;width:100%;text-align:center"><h2 style="margin:0 0 6px">Update available</h2><div class="note" id="upver"></div><div id="upnotes" class="note" style="margin:8px 0"></div><button class="btn" id="updo" style="width:100%">Update now</button><div id="uppr" class="note" style="margin-top:8px"></div><button class="btn ghost" id="uplater" style="width:100%;margin-top:8px">Later</button></div></div>
 <main id="app">
@@ -21,7 +21,7 @@
   <button class="btn" id="go" hidden>Analyze food or drink</button>
   <p id="msg" class="note"></p>
   <div id="res"></div>
-  <p class="note">The photo is sent to Google with your own key. Estimates are approximate.</p>
+  <p class="note">The photo is sent to the Kcal Lens reading service. Estimates are approximate.</p>
 </section>
 <section class="card" id="manual" hidden>
   <div class="srch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="text" id="q" dir="auto" placeholder="Search food or drink" autocomplete="off" style="direction:auto"></div>
@@ -58,7 +58,7 @@
 <section class="sec" data-sec="ai">
 <button class="grp" type="button"><span class="gico"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5 13.9 11.4 12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M18 16l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span><span class="gname">AI and reading<small>How Kcal Lens reads your food</small></span><i class="gchev">+</i></button>
 <div class="gbody">
-<div class="card"><h2>Gemini API key</h2><div id="keybox"></div><p class="note">Kcal Lens reads photos and voice notes with Gemini. It comes ready to use, with the key already in it. If you want to use your own key instead, you can add it here.</p></div>
+<div class="card"><h2>Reading</h2><div id="keybox"></div><p class="note">Kcal Lens reads photos and voice notes through its own service. It comes ready to use, and there is nothing to fill in.</p></div>
 </div>
 </section>
 <section class="sec" data-sec="diag">
@@ -92,4 +92,4 @@
 <div id="sscr" hidden></div>
 <div id="edit" hidden><div class="sheet" id="sheet"></div></div><div id="undobar" class="card added del" hidden></div><div id="toast" hidden></div>
 <script src="data.js"></script><script src="accent.js"></script>
-<script src="picker.js"></script><script src="foods.js"></script><script src="egcsv.js"></script><script src="drinks.js"></script><script src="store.js"></script><script src="voice.js"></script><script src="config.js"></script><script src="app.js"></script><script src="kitchen.js"></script><script src="doctor.js"></script><script src="review.js"></script><script src="settings.js"></script><script src="ui.js"></script><script src="sync.js"></script></body></html>
+<script src="picker.js"></script><script src="fooddb.js"></script><script src="store.js"></script><script src="voice.js"></script><script src="config.js"></script><script src="app.js"></script><script src="kitchen.js"></script><script src="doctor.js"></script><script src="review.js"></script><script src="settings.js"></script><script src="ui.js"></script><script src="sync.js"></script><script>if('serviceWorker' in navigator)try{navigator.serviceWorker.register('sw.js')}catch(e){}</script></body></html>
