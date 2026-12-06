@@ -1,0 +1,95 @@
+<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kcal Lens</title><meta name="color-scheme" content="dark light"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="cairo.css"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#05070d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kcal Lens"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="icon-180.png">
+<script>(function(){try{var t=JSON.parse(localStorage.getItem('kl.theme')||'"system"');var m=window.matchMedia('(prefers-color-scheme: light)');var f=function(){var d=t==='system'?(m.matches?'light':'dark'):t;document.documentElement.setAttribute('data-theme',d);try{document.documentElement.style.colorScheme=d}catch(e){}};f();if(m.addEventListener)m.addEventListener('change',function(){if(t==='system')f()})}catch(e){}})()</script><script src="i18n.js"></script><script src="web.js"></script></head>
+<body><div id="intro" aria-hidden="true"><iframe id="bloom" src="bloom.html" title="Kcal Lens"></iframe></div>
+<div id="upscr" hidden style="position:fixed;inset:0;z-index:50;background:#05070dee;display:flex;align-items:center;justify-content:center;padding:24px"><div class="card" style="max-width:380px;width:100%;text-align:center"><h2 style="margin:0 0 6px">Update available</h2><div class="note" id="upver"></div><div id="upnotes" class="note" style="margin:8px 0"></div><button class="btn" id="updo" style="width:100%">Update now</button><div id="uppr" class="note" style="margin-top:8px"></div><button class="btn ghost" id="uplater" style="width:100%;margin-top:8px">Later</button></div></div>
+<main id="app">
+<header class="top"><div class="hrow"><h1>Kcal Lens</h1><div class="hacts"><button class="ic sm hbtn" id="langbtn" aria-label="Language" title="Language"><span class="ltxt">ع</span></button><button class="ic sm hbtn" id="themebtn" aria-label="Switch light or dark" title="Light or dark"><svg viewBox="0 0 24 24" id="themesvg"></svg></button><button class="ic sm hbtn" id="profbtn" aria-label="Profile" title="Profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></button></div></div><div id="hello" class="fact"></div></header>
+<section class="tab" id="tab-today"></section>
+<section class="tab" id="tab-add" hidden>
+<div class="card added" id="addedbar" hidden></div>
+<div class="card"><div class="lbl" id="addto"></div><div class="chips" id="mealchips"></div></div>
+<nav class="seg" id="modes"><button data-m="photo" class="on">Photo</button><button data-m="manual">Manual</button></nav>
+<section class="card" id="photo">
+  <div class="row"><button class="btn" id="cam">Open camera</button><button class="btn ghost" id="gal">From gallery</button></div>
+  <input type="file" accept="image/*" id="file" hidden>
+  <div id="live" hidden><video id="vid" playsinline autoplay muted></video><div class="row"><button class="btn" id="snap">Capture</button><button class="btn ghost" id="stop">Cancel</button></div></div>
+  <img id="prev" alt="" hidden>
+  <div id="detbox" hidden style="margin:8px 0"><label class="lbl">Details (optional, skip if unsure)</label><div id="dettabs" class="row" style="flex-wrap:wrap;gap:6px;margin:6px 0"></div><div id="detchips" class="row" style="flex-wrap:wrap;gap:6px;margin:6px 0"></div><div id="detsel" class="note"></div><input type="text" id="det" placeholder="Anything else, e.g. 2 eggs, half a loaf of bread" autocomplete="off">
+  <div class="row" style="align-items:center;gap:10px;margin-top:10px"><button class="ic" id="rec" aria-label="Voice note" title="Voice note"></button><button class="ic" id="recplay" aria-label="Play the voice note" title="Play the voice note" hidden></button><button class="ic" id="recx" aria-label="Delete the voice note" title="Delete the voice note" hidden></button><span id="recst" class="note" style="margin:0"></span></div></div>
+  <button class="btn" id="go" hidden>Analyze food or drink</button>
+  <p id="msg" class="note"></p>
+  <div id="res"></div>
+  <p class="note">The photo is sent to Google with your own key. Estimates are approximate.</p>
+</section>
+<section class="card" id="manual" hidden>
+  <div class="srch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="text" id="q" dir="auto" placeholder="Search food or drink" autocomplete="off" style="direction:auto"></div>
+  <div class="chips scroll" id="catchips"></div>
+  <div id="selp" class="selp" hidden>
+    <div class="sph"><div class="spt"><div class="spn" id="spn"></div><div class="note" id="spsub"></div></div><button class="chip" id="fav" aria-label="Favorite">&#9734;</button></div>
+    <div class="spkk"><b id="spk"></b><span id="spu"></span></div>
+    <div class="mac" id="spm"></div>
+    <div class="amt"><label class="lbl" id="slbl">Amount</label></div><input type="range" id="sl" min="5" max="600" step="5"><div class="note" id="sdesc"></div>
+    <div class="row2b"><button class="btn" id="add">Add to Today</button><button class="btn ghost" id="skipsel" onclick="skipSel()">Skip</button></div>
+  </div>
+  <div id="res2"></div><div id="estbox"></div><div id="estmsg" class="note"></div>
+</section>
+</section>
+<section class="tab" id="tab-progress" hidden></section>
+<section class="tab" id="tab-profile" hidden>
+<div id="pcard" class="pstack"></div>
+<div class="card" id="acard"></div>
+
+</section>
+<section class="tab" id="tab-settings" hidden>
+<section class="sec open" data-sec="appearance">
+<button class="grp open" type="button"><span class="gico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1.2 0 1.8-.9 1.8-1.9 0-.6-.3-1-.6-1.4-.3-.4-.5-.7-.5-1.2 0-1 .8-1.7 1.9-1.7h1.6A4.8 4.8 0 0 0 21 10c0-3.9-4-7-9-7z"/></svg></span><span class="gname">Appearance<small>Dark, light, or the same as your phone, plus your accent colour</small></span><i class="gchev">−</i></button>
+<div class="gbody">
+<div id="setcard"></div>
+</div>
+</section>
+<section class="sec" data-sec="notif">
+<button class="grp" type="button"><span class="gico"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 1 0-12 0c0 5-2 6-2 6h16s-2-1-2-6"/><path d="M10.5 20a2 2 0 0 0 3 0"/></svg></span><span class="gname">Notifications<small>Reminders, meal times and the sound</small></span><i class="gchev">+</i></button>
+<div class="gbody">
+<div class="card" id="ncard"></div>
+</div>
+</section>
+<section class="sec" data-sec="ai">
+<button class="grp" type="button"><span class="gico"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5 13.9 11.4 12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M18 16l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span><span class="gname">AI and reading<small>How Kcal Lens reads your food</small></span><i class="gchev">+</i></button>
+<div class="gbody">
+<div class="card"><h2>Gemini API key</h2><div id="keybox"></div><p class="note">Kcal Lens reads photos and voice notes with Gemini. It comes ready to use, with the key already in it. If you want to use your own key instead, you can add it here.</p></div>
+</div>
+</section>
+<section class="sec" data-sec="diag">
+<button class="grp" type="button"><span class="gico"><svg viewBox="0 0 24 24"><path d="M3 12h3l2-5 3 10 2.5-7 1.8 4H21"/></svg></span><span class="gname">Diagnostics<small>What is stopping notifications, and the fix</small></span><i class="gchev">+</i></button>
+<div class="gbody">
+<div class="card" id="dgcard"></div>
+</div>
+</section>
+<section class="sec" data-sec="backup">
+<button class="grp" type="button"><span class="gico"><svg viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.5-8A5.5 5.5 0 0 1 17 9.2 3.9 3.9 0 0 1 16.5 18z"/><path d="M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span class="gname">Backup and data<small>Copy your log out or bring it back</small></span><i class="gchev">+</i></button>
+<div class="gbody">
+<div class="card"><h2>Backup</h2><p class="note">You do not need this if you are signed in, your data is already saved online. It saves a copy of your log as text so you can keep it or move it to another phone.</p><div class="row"><button class="btn ghost" id="exj">Share data copy</button><button class="btn ghost" id="exc">Share log (CSV)</button></div><textarea id="imp" rows="3" placeholder="Paste a data copy here to restore it"></textarea><div class="row"><button class="btn ghost" id="imb">Restore data copy</button></div><div id="bkmsg" class="note"></div></div>
+</div>
+</section>
+<section class="sec" data-sec="review">
+<button class="grp" type="button"><span class="gico"><svg viewBox="0 0 24 24"><path d="M20 15a2 2 0 0 1-2 2H8l-4 3V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></svg></span><span class="gname">Review or complaint<small>Stars, words and a voice note</small></span><i class="gchev">+</i></button>
+<div class="gbody">
+<div class="card" id="rcard"><h2>Review or complaint</h2><p class="note">Stars, your words, and a voice note if you want. It goes straight to Ibrahim.</p><p class="note" dir="rtl" style="text-align:right">اكتب رأيك أو شكوتك، وتقدر تسجّل ملاحظة بصوتك.</p><button class="btn" id="ropen">Write a review</button></div>
+</div>
+</section>
+<section class="sec" data-sec="app">
+<button class="grp" type="button"><span class="gico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span><span class="gname">App<small>Version, updates and what the numbers mean</small></span><i class="gchev">+</i></button>
+<div class="gbody">
+<div class="card"><h2>App</h2><div class="row"><button class="btn ghost" id="upchk">Check for updates</button></div><div id="upmsg" class="note"></div><p class="note">Approximate values per 100 g of food or per 100 ml of drink. Oil and cooking method change the numbers.</p></div>
+</div>
+</section>
+</section>
+</main>
+<nav id="tabbar"><button data-t="today" class="on"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>Today</span></button><button data-t="add"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>Add</span></button><button data-t="progress"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><span>Progress</span></button><button data-t="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>Profile</span></button><button data-t="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button></nav>
+<section id="kscr" hidden></section>
+<div id="sscr" hidden></div>
+<div id="edit" hidden><div class="sheet" id="sheet"></div></div><div id="undobar" class="card added del" hidden></div><div id="toast" hidden></div>
+<script src="data.js"></script><script src="accent.js"></script>
+<script src="picker.js"></script><script src="foods.js"></script><script src="egcsv.js"></script><script src="drinks.js"></script><script src="store.js"></script><script src="voice.js"></script><script src="config.js"></script><script src="app.js"></script><script src="kitchen.js"></script><script src="doctor.js"></script><script src="review.js"></script><script src="settings.js"></script><script src="ui.js"></script><script src="sync.js"></script></body></html>
