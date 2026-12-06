@@ -13,7 +13,7 @@ function toast(t){var T=$('toast');T.textContent=t;T.hidden=false;clearTimeout(t
 /* tabs */
 var backStack=[],backGuard=0;
 function goTab(t){if(!backGuard&&t!==curTab&&typeof curTab!=='undefined'){backStack.push(curTab);if(backStack.length>12)backStack.shift()}curTab=t;document.querySelectorAll('.tab').forEach(function(s){s.hidden=s.id!=='tab-'+t});document.querySelectorAll('#tabbar button').forEach(function(b){b.classList.toggle('on',b.dataset.t===t)});window.scrollTo(0,0);if(t==='today')renderToday();if(t==='progress')renderProgress();if(t==='profile')renderProfile();if(t==='add')renderAddCtx();if(t==='settings')renderSettings();if(window.__translate)window.__translate()}
-window.goTab=goTab;window.toast=toast;window.__viewDate=function(){return viewDate};window.renderToday=renderToday;
+window.goTab=goTab;window.toast=toast;window.__viewDate=function(){return viewDate};window.__setViewDate=function(k){if(k)viewDate=k};window.renderToday=renderToday;window.renderProgress=renderProgress;window.renderAddCtx=renderAddCtx;
 document.querySelectorAll('#tabbar button').forEach(function(b){b.onclick=function(){goTab(b.dataset.t)}});
 /* add context */
 function renderAddCtx(){$('addto').textContent='Adding to '+dlabel(viewDate)+', as:';var C=$('mealchips');C.innerHTML='';MEALS.forEach(function(m){var b=el('button','chip'+(m[0]===curMeal?' on':''),m[1]);b.onclick=function(){curMeal=m[0];renderAddCtx()};C.appendChild(b)})}
