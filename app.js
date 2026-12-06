@@ -1,7 +1,17 @@
 (function(){
 var D=window.DATA,$=function(i){return document.getElementById(i)},r=Math.round;
 var ls={get:function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-var ownKey=ls.get('gemini.key','')||'',builtinKey=(window.MM_CONFIG&&window.MM_CONFIG.geminiKey)||'',key=ownKey||builtinKey||((window.MM_CONFIG&&window.MM_CONFIG.geminiProxy)?'proxy':''),cat='meals',sel='koshary',grams=350,img=null,res=null,openAll=false;
+var ownKey=ls.get('gemini.key','')||'',builtinKey=(window.MM_CONFIG&&window.MM_CONFIG.geminiKey)||'',key=ownKey||builtinKey,cat='meals',sel='koshary',grams=350,img=null,res=null,openAll=false;
+
+/* One call shape for every AI request: the proxy when it answers, the built-in key otherwise. */
+var _gp=((window.MM_CONFIG||{}).geminiProxy||''),_prefused=false;
+function gdirect(m){return 'https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent'}
+function gpost(u,h,b){return fetch(u,{method:'POST',headers:h,body:b}).then(function(x){return x.text().then(function(t){return{status:x.status,ok:x.ok,text:function(){return Promise.resolve(t)}}})})}
+function gfetch(m,b){var C=window.MM_CONFIG||{};
+ function refused(){_prefused=true;return{status:403,ok:false,text:function(){return Promise.resolve('{"error":{"message":"reading service unavailable"}}')}}}
+ if(!_gp)return refused();
+ var pu=_gp+(_gp.indexOf('?')<0?'?model=':'&model=')+encodeURIComponent(m);
+ return gpost(pu,{'Content-Type':'application/json','apikey':C.anonKey||'','Authorization':'Bearer '+(C.anonKey||'')},b).then(function(x){return x.ok?x:refused()},function(){return refused()})}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function tot(a){return a.reduce(function(t,i){return{k:t.k+i.kcal,p:t.p+i.p,c:t.c+i.c,f:t.f+i.f}},{k:0,p:0,c:0,f:0})}
 var cur={name:'Koshary',kcal:150,p:5,c:26,f:3,unit:350,unitName:'box'};
@@ -62,14 +72,11 @@ var R_DPRD=/fruit|apple|banana|orange|mango|grape|guava|melon|\bdates?\b|\bfig|p
 function catOf(name,l,def){var n=String(name);if(def==='dishes'||def==='drinks'){if(R_SOUP.test(n))return 'dishes';if(l)return 'drinks';if(R_FAST.test(n))return 'fast';if(R_SNK.test(n)&&!/fatta|molokhia|mombar/i.test(n))return 'snacks';if(/milk|cheese|yogurt|laban|\begg|eggs/i.test(n)&&!/fatta|shakshuka|omelet|sandwich/i.test(n)&&n.length<28)return 'dairy';if(R_DBRD.test(n))return 'bread';if(R_DPRD.test(n))return 'produce';if(R_DPRO.test(n))return 'protein';return 'dishes'}if(R_SOUP.test(n))return 'dishes';if(l)return 'drinks';if(R_FAST.test(n))return 'fast';if(R_SNK.test(n))return 'snacks';if(R_DAI.test(n))return 'dairy';if(R_BRD.test(n))return 'bread';if(R_PRD.test(n))return 'produce';if(R_PRO.test(n))return 'protein';return def||'other'}
 function ck(s){s=String(s).toLowerCase().replace(/\([^)]*\)/g,' ').replace(/no sugar|without sugar|sugar free|sugarless|no added sugar/g,' unsweetened ').replace(/[^a-z0-9 ]/g,' ').replace(/pepsi|coca cola|coke/g,'cola').replace(/7 ?up|sprite/g,'lemon lime soda').replace(/fanta|mirinda/g,'orange soda').replace(/skimmed/g,'skim').replace(/instant coffee|nescaf\w*/g,'nescafe').replace(/semi skim/g,'semiskim');var w=s.split(/\s+/).filter(function(x){return x&&['with','and','the','a','of','black','plain','regular','fresh','americano','sweetened','drink','sugar','packaged','typical'].indexOf(x)<0});w=w.filter(function(x,i){return w.indexOf(x)===i});w.sort();return w.join(' ')}
 function ak(s){s=nz(s).replace(/\([^)]*\)/g,' ').replace(/من غير|بدون|ب دون/g,' بدون ').replace(/[^\u0600-\u06FFa-z0-9 ]/g,' ');var w=s.split(/\s+/).filter(Boolean);w.sort();return w.join(' ')}
-function buildIdx(){IDX=[];EST.forEach(function(e){IDX.push({k:nz(e.term+' '+e.name+' '+(e.ar||'')),lab:e.name,sub:(e.ar||'AI estimate'),f:e,g:0,cat:catOf(e.name,e.l,'dishes')})});
- var DN={};function add(a,g,def){var l=a.l?1:0;IDX.push({k:nz(a[0]+' '+a[1]+(l?' drink':'')),lab:a[1],sub:a[0],f:{name:a[1],kcal:a[2],p:a[3],c:a[4],f:a[5],unit:a[6],unitName:a[7],l:l,note:a.note||''},g:g,cat:catOf(a[1],l,def)})}
- (window.FOODS_CSV||[]).forEach(function(c){DN[(c[9]?'1':'0')+'|'+ck(c[1])]=1;DN[(c[9]?'1':'0')+'|'+ak(c[0])]=1;var a=[c[0],c[1],c[2],c[3],c[4],c[5],c[6],c[7]==='ml'||c[7]==='g'?'serving':c[7]];a.l=c[9];a.note=c[8];add(a,0.5,'dishes')});
- function dup(a){var u=(a.l?'1':'0')+'|',k1=u+ck(a[1]),k2=u+ak(a[0]);if(DN[k1]||(a[0]!==a[1]&&DN[k2]))return true;DN[k1]=1;if(a[0]!==a[1])DN[k2]=1;return false}
- (window.FOODS_EG||[]).forEach(function(a){var b=[a[0],a[1],a[2],a[3],a[4],a[5],a[6],a[7]];b.l=isLiq(a[1],a[7])?1:0;if(!dup(b))add(b,1,'dishes')});
- (window.FOODS_DR||[]).forEach(function(a){if(!dup(a))add(a,1,'drinks')});
- (window.FOODS_SN||[]).forEach(function(a){if(!dup(a))add(a,1,'snacks')});
- (window.FOODS_US||[]).forEach(function(a){var b=[a[0],a[0],a[1],a[2],a[3],a[4],a[5],a[6]];b.l=isLiq(a[0],a[6])?1:0;IDX.push({k:nz(a[0]),lab:a[0],sub:'',f:{name:a[0],kcal:a[1],p:a[2],c:a[3],f:a[4],unit:a[5],unitName:a[6],l:b.l},g:2,cat:catOf(a[0],b.l,'other')})});IDX.forEach(function(x){x.grp=grpOf(x.cat,x.lab)});}
+function buildIdx(){IDX=[];
+ EST.forEach(function(e){IDX.push({k:nz(e.term+' '+e.name+' '+(e.ar||'')),lab:e.name,sub:(e.ar||'AI estimate'),f:e,g:0,cat:catOf(e.name,e.l,'dishes')})});
+ (window.KCAL_ALL||[]).forEach(function(a){var liq=a[9]?1:0;
+  IDX.push({k:nz(a[0]+' '+a[1]+(liq?' drink':'')),lab:a[1],sub:a[0],f:{name:a[1],kcal:a[2],p:a[3],c:a[4],f:a[5],unit:a[6],unitName:a[7],l:liq,note:a[8]||''},g:a[0]?1:2,cat:a[10]||catOf(a[1],liq,'dishes')})});
+ IDX.forEach(function(x){x.grp=grpOf(x.cat,x.lab)});}
 function search(q,cat){if(!IDX)buildIdx();var t=nz(q).trim().split(/\s+/).filter(Boolean),S0=Data.get(),out=[];
  if(!t.length){if(cat==='recent'){S0.favs.forEach(function(f){out.push({lab:f.name,sub:'',f:f,cat:'fav'})});S0.recents.forEach(function(f){if(!S0.favs.some(function(z){return z.name===f.name}))out.push({lab:f.name,sub:'',f:f,cat:'recent'})});return out}if(cat==='all'){S0.favs.forEach(function(f){out.push({lab:f.name,sub:'',f:f,cat:'fav'})});S0.recents.forEach(function(f){if(!S0.favs.some(function(z){return z.name===f.name}))out.push({lab:f.name,sub:'',f:f,cat:'recent'})});var cnt={};IDX.forEach(function(x){if(x.g>1||x.cat==='other')return;cnt[x.cat]=(cnt[x.cat]||0)+1;if(cnt[x.cat]<=5)out.push(x)});return out}
   var L=IDX.filter(function(x){return x.cat===cat&&x.g<2});L.sort(function(a,b){return a.g-b.g});var seen={},uq=[];L.forEach(function(x){if(seen[x.lab])return;seen[x.lab]=1;uq.push(x)});return uq}
@@ -80,11 +87,6 @@ function pick(x){cur=x.f;grams=cur.unit||100;picked=true;renderSel();var rows=do
 function U(f){return f.l?'ml':'g'}
 function renderSel(){var s=$('selp');if(!picked){s.hidden=true;return}s.hidden=false;var f=food();$('spn').textContent=f.name;$('spsub').textContent=f.unitName?('1 '+f.unitName+' is about '+f.unit+' '+U(f)):'';$('slbl').textContent='Amount';$('sl').max=Math.max(600,Math.round((f.unit||100)*4/5)*5);$('sl').value=grams;desc();if(window.refFav)window.refFav()}
 function desc(){var f=food();if(!picked)return;var k=grams/100;$('spk').textContent=r(f.kcal*k);$('spu').textContent=' kcal for '+grams+' '+U(f);$('sdesc').textContent=f.note||'';var m=$('spm');m.innerHTML='';[['Protein',f.p],['Carbs',f.c],['Fat',f.f]].forEach(function(z){var d=el('div','mc');d.appendChild(el('b',null,(Math.round(z[1]*k*10)/10)+' g'));d.appendChild(el('span',null,z[0]));m.appendChild(d)})}
-/* web: with MM_CONFIG.geminiProxy set, the Gemini key lives on the server and never in this page. */
-function gurl(m){var C=window.MM_CONFIG||{};if(C.geminiProxy)return C.geminiProxy+(C.geminiProxy.indexOf('?')<0?'?model=':'&model=')+encodeURIComponent(m);
-return 'https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent'}
-function ghead(){var C=window.MM_CONFIG||{};if(C.geminiProxy)return{'Content-Type':'application/json','apikey':C.anonKey||'','Authorization':'Bearer '+(C.anonKey||'')};
-return{'Content-Type':'application/json','x-goog-api-key':key}}
 function renderManual(keep){var R=$('res2');R.innerHTML='';var q=$('q').value.trim();qs=q;var key2=q+'|'+curCat;if(key2!==lastKey){moreN=25;lastKey=key2}
  var L=q?search(q,'all'):search('',curCat);
  var CC=$('catchips');if(!CC.firstChild){CATS.forEach(function(c){var b=el('button','chip',c[1]);b.dataset.c=c[0];b.onclick=function(){curCat=c[0];$('q').value='';renderManual();b.scrollIntoView&&b.scrollIntoView({inline:'center',block:'nearest'})};CC.appendChild(b)})}
@@ -110,10 +112,10 @@ function renderManual(keep){var R=$('res2');R.innerHTML='';var q=$('q').value.tr
  renderSel()}
 function estimate(term){var m=$('estmsg');m.className='note';var key2=nz(term);
  for(var i=0;i<EST.length;i++)if(nz(EST[i].term)===key2){pick({f:EST[i]});m.textContent='Already saved on this phone.';return}
- if(!key){m.className='note err';m.textContent='A Gemini key is needed. Add it in Settings.';return}
+ if(!key&&!_gp){m.className='note err';m.textContent='Reading is not set up on this phone.';return}
  m.textContent='Asking Gemini...';var schema={type:'OBJECT',properties:{name:{type:'STRING'},kcal:{type:'NUMBER'},p:{type:'NUMBER'},c:{type:'NUMBER'},f:{type:'NUMBER'},unit:{type:'NUMBER'},unit_name:{type:'STRING'},liquid:{type:'BOOLEAN'},name_ar:{type:'STRING'}},required:['name','kcal','p','c','f','unit','unit_name','liquid','name_ar']};
  var prompt='Nutrition facts for this Egyptian or Arab food or drink: "'+term.slice(0,80)+'". It may be written in Egyptian colloquial Arabic, in a misspelling, or in Arabizi. It is very likely an Egyptian dish (koshary, molokhia, fesikh, ringa, ful, ta\'meya, basterma, hawawshi, kobeba, fatta, mahshi, besara, om ali, kahk, basbousa, baladi bread, roumy cheese, halawa, sogok, mombar, shakshuka, bamia) or a packaged item or any drink. Prefer the Egyptian dish over a Western equivalent when unsure. Set liquid true for drinks and other liquids, and then give values per 100 ml and the typical portion in ml; otherwise per 100 g and the portion in grams. Give a short English name (name), the Egyptian Arabic name in Arabic script (name_ar), kcal, protein, carbs and fat per 100 units, and one typical portion (unit) with its name (unit_name, one or two words). Never refuse; if unsure, give your best typical Egyptian estimate. Return JSON only.';
- function tryM(i){return fetch(gurl(MODELS[i]),{method:'POST',headers:ghead(),body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json',responseSchema:schema}})}).then(function(x){return x.text().then(function(t){return{status:x.status,ok:x.ok,text:t}})}).then(function(x){if(x.status===404&&i+1<MODELS.length)return tryM(i+1);if(!x.ok)throw new Error(failMsg(MODELS[i],x));return x})}
+ function tryM(i){return gfetch(MODELS[i],JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json',responseSchema:schema}})).then(function(x){return x.text().then(function(t){return{status:x.status,ok:x.ok,text:t}})}).then(function(x){if(x.status===404&&i+1<MODELS.length)return tryM(i+1);if(!x.ok)throw new Error(failMsg(MODELS[i],x));return x})}
  tryM(0).then(function(x){var o=JSON.parse(JSON.parse(x.text).candidates[0].content.parts.map(function(p){return p.text||''}).join('').replace(/^```json|```$/g,'').trim());
   var e={term:term,name:String(o.name||term),ar:String(o.name_ar||''),kcal:r(o.kcal),p:Math.round(o.p*10)/10,c:Math.round(o.c*10)/10,f:Math.round(o.f*10)/10,unit:r(o.unit)||100,unitName:String(o.unit_name||'portion'),l:o.liquid?1:0};
   EST.unshift(e);EST=EST.slice(0,100);ls.set('est.v1',EST);IDX=null;m.textContent='Estimated and saved on this phone. Approximate.';pick({f:e})}).catch(function(e){m.className='note err';m.textContent=(e&&e.message)||'Could not estimate.'})}
@@ -122,14 +124,14 @@ $('sl').oninput=function(){grams=+this.value;desc()};
 $('add').onclick=function(){var f=food(),k=grams/100;var nm=f.name,kc=r(f.kcal*k);addItem({name:f.name,u:f.l?'ml':'g',g:grams,kcal:r(f.kcal*k),p:r(f.p*k),c:r(f.c*k),f:r(f.f*k)},f);var id=window.__lastId;resetAdd();showAdded([id],nm,kc)};
 function renderKey(){var K=$('keybox');K.innerHTML='';
  /* the app ships with a key, so nobody is ever asked for one. A saved key of their own wins. */
- var own=ls.get('gemini.key','')||'';key=own||builtinKey||((window.MM_CONFIG&&window.MM_CONFIG.geminiProxy)?'proxy':'');
- var state=own?'own':(builtinKey?'builtin':'none');
+ var own=ls.get('gemini.key','')||'';key=own||builtinKey;
+ var state=own?'own':(builtinKey?'builtin':(_gp?'proxy':'none'));
  var st=el('div','row');st.style.alignItems='center';var dot=el('span',null,'');dot.style.cssText='width:10px;height:10px;border-radius:50%;flex:none;background:'+(state==='none'?'#ff7a3d':'#3ddc84');st.appendChild(dot);
- st.appendChild(el('b',null,state==='own'?'Your own key is saved on this phone':(state==='builtin'?'Using the built-in key':'No key yet')));K.appendChild(st);
- if(state==='builtin')K.appendChild(el('p','note','Kcal Lens works out of the box. You do not need to add anything.'));
- var i=el('input');i.type='password';i.id='ki';i.autocomplete='off';i.placeholder=state==='own'?'Paste a new key to replace it':'Use my own key instead';i.style.marginTop='10px';K.appendChild(i);
+ st.appendChild(el('b',null,state==='own'?'Your own key is saved on this phone':(state==='builtin'?'Using the built-in key':(state==='proxy'?'Reading works through Kcal Lens':'Reading is not set up'))));K.appendChild(st);
+ if(state==='builtin'||state==='proxy')K.appendChild(el('p','note','Kcal Lens works out of the box. You do not need to add anything.'));
+ if(state==='own'){ var i=el('input');i.type='password';i.id='ki';i.autocomplete='off';i.placeholder=state==='own'?'Paste a new key to replace it':'Use my own key instead';i.style.marginTop='10px';K.appendChild(i);
  var r2=el('div','row');r2.style.marginTop='8px';var add=el('button','btn',state==='own'?'Replace key':'Save my key');add.onclick=function(){var v=i.value.trim();if(!v)return;ls.set('gemini.key',v);renderKey();upd();$('msg').textContent=''};r2.appendChild(add);
- if(state==='own'){var rm=el('button','btn ghost','Remove key');rm.onclick=function(){ls.set('gemini.key','');renderKey();upd()};r2.appendChild(rm)}K.appendChild(r2);
+ if(state==='own'){var rm=el('button','btn ghost','Remove key');rm.onclick=function(){ls.set('gemini.key','');renderKey();upd()};r2.appendChild(rm)}K.appendChild(r2);}
  if(key){var kout=el('p','note',keyCheckedAt?('Last checked at '+keyCheckedAt+'.'):'The key has not been checked yet.');
   var cb=el('button','btn ghost','Check the key');cb.style.marginTop='8px';cb.style.width='100%';
   cb.onclick=function(){checkKey(cb,kout)};K.appendChild(cb);K.appendChild(kout)}}
@@ -145,7 +147,7 @@ function checkKey(btn,out){
   try{ls.set('gemini.checked',keyCheckedAt)}catch(e){}
   out.textContent=msg+'  Checked at '+keyCheckedAt+'.';
  }
- fetch(gurl(MODELS[0]),{method:'POST',headers:ghead(),body:JSON.stringify({contents:[{parts:[{text:'Reply with the single word OK.'}]}],generationConfig:{maxOutputTokens:1}})})
+ gfetch(MODELS[0],JSON.stringify({contents:[{parts:[{text:'Reply with the single word OK.'}]}],generationConfig:{maxOutputTokens:1}}))
   .then(function(x){return x.text().then(function(t){return{status:x.status,ok:x.ok,text:t}})})
   .then(function(x){
    if(x.ok){done(true,'The key works. '+MODELS[0]+' answered.')}
@@ -157,7 +159,7 @@ function checkKey(btn,out){
   .catch(function(){done(false,'No internet connection, or the request could not be made.')});
 }
 window.__gkey=function(){return key};
-function upd(){$('detbox').hidden=!img;$('go').hidden=!img;$('go').disabled=false;$('go').textContent=key?'Analyze food or drink':'Key needed: add it in Settings'}
+function upd(){$('detbox').hidden=!img;$('go').hidden=!img;$('go').disabled=false;$('go').textContent='Analyze food or drink'}
 function goSettings(){window.goTab&&goTab('profile')}
 document.querySelectorAll('#modes button').forEach(function(b){b.onclick=function(){document.querySelectorAll('#modes button').forEach(function(x){x.classList.toggle('on',x===b)});$('photo').hidden=b.dataset.m!=='photo';$('manual').hidden=b.dataset.m!=='manual';stopCam()}});
 var stream=null;
@@ -165,7 +167,7 @@ function stopCam(){if(stream){stream.getTracks().forEach(function(t){t.stop()});
 function shrink(src,max,q){return new Promise(function(ok,no){var im=new Image();im.onload=function(){var s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,r(im.width*s));c.height=Math.max(1,r(im.height*s));c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',q))};im.onerror=no;im.src=src})}
 var thumb=null;
 function makeThumb(d){thumb=null;var im=new Image();im.onload=function(){try{var s=Math.min(1,220/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);thumb=c.toDataURL('image/jpeg',.6)}catch(e){}};im.src=d}
-function setImg(d){makeThumb(d);img=d;res=null;$('res').innerHTML='';$('prev').src=d;$('prev').hidden=false;$('msg').textContent=key?'':'A Gemini key is needed. Add it in Settings.';upd()}
+function setImg(d){makeThumb(d);img=d;res=null;$('res').innerHTML='';$('prev').src=d;$('prev').hidden=false;$('msg').textContent=(key||_gp)?'':'Reading is not set up on this phone.';upd()}
 $('cam').onclick=function(){$('msg').textContent='';if(window.AndroidApp&&AndroidApp.takePhoto){AndroidApp.takePhoto();return}navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false}).then(function(s){stream=s;$('vid').srcObject=s;$('live').hidden=false}).catch(function(){$('msg').textContent='Camera not available. Allow camera access in phone settings, or pick from the gallery.'})};
 $('snap').onclick=function(){var v=$('vid');if(!v.videoWidth)return;var c=document.createElement('canvas'),s=Math.min(1,1024/Math.max(v.videoWidth,v.videoHeight));c.width=r(v.videoWidth*s);c.height=r(v.videoHeight*s);c.getContext('2d').drawImage(v,0,0,c.width,c.height);var d=c.toDataURL('image/jpeg',.8);stopCam();setImg(d)};
 $('stop').onclick=stopCam;
@@ -174,17 +176,17 @@ $('file').onchange=function(){var f=this.files&&this.files[0];this.value='';if(!
 var ASK='You are a careful nutrition expert working in Egypt. The image shows food and/or drink: a meal, a snack, a packaged item, or any drink in a cup, glass, bottle or can. Never refuse. The user speaks Egyptian colloquial Arabic and the food is Egyptian and Arab food: koshary, molokhia, fesikh, ringa, ful medames, ta\'meya, basterma, hawawshi, iskenderani liver, fatta, mahshi, bessara, om ali, kahk, basbousa, qatr, baladi bread, roumy cheese, halawa tahiniya, sogok, mombar, shakshuka, bamia, waraq enab. Read names in Egyptian dialect and in the spellings people actually type, including misspellings and Arabizi. When the dish is Egyptian or Arab, name the Egyptian dish first and never swap it for a Western equivalent you are unsure about; if you are unsure, choose the Egyptian or Arab dish that fits best. Identify every visible component. For each component estimate the amount (g for solids, ml for drinks and other liquids; put the number in g and set unit to g or ml), kcal (best), kcal_low, kcal_high, protein, carbs, fat (best values), the English name (name), the Egyptian Arabic name (name_ar, Arabic script), plus a short note in English (note_en) and Egyptian-friendly Arabic (note_ar) naming the assumption that changes the number (for example cheese type, oil amount, portion). Give total_low and total_high for everything shown, 2 to 4 short assumptions (assumptions_en, assumptions_ar), 2 to 3 scenarios (label_en, label_ar, kcal) such as light oil versus heavy oil, and one-sentence summaries summary_en and summary_ar. Keep every text short. Return JSON only.';
 var ERR={rate:'Free limit reached. Try again in a minute.',key:'The key was not accepted. Check that you copied all of it.',net:'No internet connection or a problem occurred. Try again.',bad:'Could not read the reply. Try again.'};
 var MODELS=['gemini-3.5-flash-lite','gemini-3.8-flash'];
-function callModel(model){return fetch(gurl(model),{method:'POST',headers:ghead(),body:JSON.stringify({contents:[{parts:[{text:ASK+(details()?' The user says about this food or drink (trust it over guesses): '+details().slice(0,500):'')+(window.__kitchenBlock?window.__kitchenBlock():'')+(aud?' An audio note from the user is attached: listen to it and use what it says (hidden ingredients, what the drink is, sugar or milk added, amounts in g or ml, cooking method, things not visible) over visual guesses.':'')},{inline_data:{mime_type:'image/jpeg',data:img.split(',')[1]}}].concat(aud?[{inline_data:{mime_type:'audio/wav',data:aud}}]:[])}],generationConfig:{responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{items:{type:'ARRAY',items:{type:'OBJECT',properties:{name:{type:'STRING'},name_ar:{type:'STRING'},g:{type:'NUMBER'},unit:{type:'STRING'},kcal:{type:'NUMBER'},kcal_low:{type:'NUMBER'},kcal_high:{type:'NUMBER'},p:{type:'NUMBER'},c:{type:'NUMBER'},f:{type:'NUMBER'},note_en:{type:'STRING'},note_ar:{type:'STRING'},household:{type:'STRING'}},required:['name','name_ar','g','unit','kcal','kcal_low','kcal_high','p','c','f','note_en','note_ar','household']}},total_low:{type:'NUMBER'},total_high:{type:'NUMBER'},assumptions_en:{type:'ARRAY',items:{type:'STRING'}},assumptions_ar:{type:'ARRAY',items:{type:'STRING'}},scenarios:{type:'ARRAY',items:{type:'OBJECT',properties:{label_en:{type:'STRING'},label_ar:{type:'STRING'},kcal:{type:'NUMBER'}},required:['label_en','label_ar','kcal']}},summary_en:{type:'STRING'},summary_ar:{type:'STRING'}},required:['items','total_low','total_high','assumptions_en','assumptions_ar','scenarios','summary_en','summary_ar']}}})}).then(function(x){return x.text().then(function(t){return{status:x.status,ok:x.ok,text:t}})})}
-function failMsg(m,x){var d='';try{var e=JSON.parse(x.text).error;d=(e.status||'')+(e.message?': '+e.message:'');var rs=(e.details||[]).map(function(z){return z.reason}).filter(Boolean)[0];if(rs)d+=' ['+rs+']'}catch(z){d=(x.text||'').slice(0,160)}
+function callModel(model){return gfetch(model,JSON.stringify({contents:[{parts:[{text:ASK+(details()?' The user says about this food or drink (trust it over guesses): '+details().slice(0,500):'')+(window.__kitchenBlock?window.__kitchenBlock():'')+(aud?' An audio note from the user is attached: listen to it and use what it says (hidden ingredients, what the drink is, sugar or milk added, amounts in g or ml, cooking method, things not visible) over visual guesses.':'')},{inline_data:{mime_type:'image/jpeg',data:img.split(',')[1]}}].concat(aud?[{inline_data:{mime_type:'audio/wav',data:aud}}]:[])}],generationConfig:{responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{items:{type:'ARRAY',items:{type:'OBJECT',properties:{name:{type:'STRING'},name_ar:{type:'STRING'},g:{type:'NUMBER'},unit:{type:'STRING'},kcal:{type:'NUMBER'},kcal_low:{type:'NUMBER'},kcal_high:{type:'NUMBER'},p:{type:'NUMBER'},c:{type:'NUMBER'},f:{type:'NUMBER'},note_en:{type:'STRING'},note_ar:{type:'STRING'},household:{type:'STRING'}},required:['name','name_ar','g','unit','kcal','kcal_low','kcal_high','p','c','f','note_en','note_ar','household']}},total_low:{type:'NUMBER'},total_high:{type:'NUMBER'},assumptions_en:{type:'ARRAY',items:{type:'STRING'}},assumptions_ar:{type:'ARRAY',items:{type:'STRING'}},scenarios:{type:'ARRAY',items:{type:'OBJECT',properties:{label_en:{type:'STRING'},label_ar:{type:'STRING'},kcal:{type:'NUMBER'}},required:['label_en','label_ar','kcal']}},summary_en:{type:'STRING'},summary_ar:{type:'STRING'}},required:['items','total_low','total_high','assumptions_en','assumptions_ar','scenarios','summary_en','summary_ar']}}})).then(function(x){return x.text().then(function(t){return{status:x.status,ok:x.ok,text:t}})})}
+function failMsg(m,x){if(_prefused)return 'خدمة قراءة الصور مش متاحة دلوقتي. جرّب تاني بعد شوية، أو استخدم البحث اليدوي.';var d='';try{var e=JSON.parse(x.text).error;d=(e.status||'')+(e.message?': '+e.message:'');var rs=(e.details||[]).map(function(z){return z.reason}).filter(Boolean)[0];if(rs)d+=' ['+rs+']'}catch(z){d=(x.text||'').slice(0,160)}
  var hint=x.status===429?' (free limit reached, try again in a minute)':(x.status===401||x.status===403)?' (key problem)':x.status===404?' (model not found)':'';return 'HTTP '+x.status+hint+(d?' - '+d.slice(0,300):'')+' [model '+m+']'}
-$('go').onclick=function(){if(!img)return;if(!key){goSettings();return}var btn=$('go');btn.disabled=true;btn.textContent='Analyzing…';$('msg').textContent='';$('res').innerHTML='';
+$('go').onclick=function(){if(!img)return;if(!key&&!_gp){goSettings();return}var btn=$('go');btn.disabled=true;btn.textContent='Analyzing…';$('msg').textContent='';$('res').innerHTML='';
  function fail(t){$('msg').className='note err';$('msg').textContent=t}
  function attempt(i){return callModel(MODELS[i]).then(function(x){
    if(x.status===404&&i+1<MODELS.length)return attempt(i+1);
    if(!x.ok){fail(failMsg(MODELS[i],x));return}
    var o;try{var j=JSON.parse(x.text),t=j.candidates[0].content.parts.map(function(p){return p.text||''}).join('');o=JSON.parse(t.replace(/^```json|```$/g,'').trim())}catch(e){fail('Could not read the reply ('+e.message+'). Raw: '+x.text.slice(0,200));return}
    res=(o.items||[]).map(function(i){return{name:String(i.name),ar:String(i.name_ar||''),u:/ml|l/i.test(String(i.unit||''))&&!/^g/i.test(String(i.unit||''))?'ml':'g',g:r(i.g),kcal:r(i.kcal),p:r(i.p),c:r(i.c),f:r(i.f),lo:r(i.kcal_low),hi:r(i.kcal_high),ne:String(i.note_en||''),na:String(i.note_ar||''),hh:String(i.household||'')}});showRes(o)})}
- attempt(0).catch(function(e){fail('Network error before reaching Google: '+(e&&e.message?e.message:e))}).then(function(){btn.disabled=false;btn.textContent=key?'Analyze food or drink':'Key needed: add it in Settings'})};
+ attempt(0).catch(function(e){fail('Network error before reaching Google: '+(e&&e.message?e.message:e))}).then(function(){btn.disabled=false;btn.textContent='Analyze food or drink'})};
 function showRes(o){
  var R=$('res');R.innerHTML='';$('msg').className='note';
  if(!res.length){R.appendChild(el('p','note','No food found in the photo.'));return}
