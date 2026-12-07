@@ -136,7 +136,7 @@ function estimate(term){var m=$('estmsg');m.className='note';var key2=nz(term);
  tryM(0).then(function(x){var o=JSON.parse(JSON.parse(x.text).candidates[0].content.parts.map(function(p){return p.text||''}).join('').replace(/^```json|```$/g,'').trim());
   var e={term:term,name:String(o.name||term),ar:String(o.name_ar||''),kcal:r(o.kcal),p:Math.round(o.p*10)/10,c:Math.round(o.c*10)/10,f:Math.round(o.f*10)/10,unit:r(o.unit)||100,unitName:String(o.unit_name||'portion'),l:o.liquid?1:0};
   EST.unshift(e);EST=EST.slice(0,100);ls.set('est.v1',EST);IDX=null;m.textContent='Estimated and saved on this phone. Approximate.';pick({f:e})}).catch(function(e){m.className='note err';m.textContent=(e&&e.message)||'Could not estimate.'})}
-$('q').oninput=function(){renderManual()};
+var _qt=0;$('q').oninput=function(){clearTimeout(_qt);_qt=setTimeout(renderManual,120)};
 document.addEventListener('input',function(e){if(e.target&&e.target.id==='q'&&!e.target.oninput)renderManual()},true);
 $('sl').oninput=function(){var u=uOf(food());if(umode===0&&u){un=Math.max(1,+this.value);grams=Math.round(un*u.g)}else{grams=+this.value}desc()};
 $('add').onclick=function(){var f=food(),u=uOf(f),g=effG(),k=g/100;var nm=dispName(f),kc=r(f.kcal*k);addItem({name:nm,en:f.name,ar:f.ar||'',u:f.l?'ml':'g',g:g,kcal:r(f.kcal*k),p:r(f.p*k),c:r(f.c*k),f:r(f.f*k),n:(umode===0&&u)?un:null,uk:(umode===0&&u)?u.k:null},f);var id=window.__lastId;resetAdd();showAdded([id],nm,kc)};
