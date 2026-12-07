@@ -24,50 +24,30 @@ function firstRun(){
 }
 
 var busy=false,lastTest=null;
-/* 2. the Today card: permission, channel, and an honest test result */
+/* No notification card on the home screen any more. If a notification really fails to post,
+   the app says it once, in Arabic, at that moment. */
+function failNote(){
+ if(flag('kl.nfail'))return;
+ var W=document.getElementById('tab-today')||document.body;if(!W)return;
+ if(document.getElementById('nt2f'))return;
+ var b=el('div','card');b.id='nt2f';
+ b.appendChild(el('b',null,L('الإشعارات مش واصلة','Notifications are not arriving')));
+ b.appendChild(el('p','note',L('التطبيق حاول يبعتلك إشعار ومش عارف. افتح إعدادات إشعارات التطبيق من هنا مرة واحدة، وبعدها هتوصل عادي.','The app tried to send you a notification and could not. Open the app notification settings here once, and they will arrive after that.')));
+ var g=el('button','btn',L('افتح الإعدادات','Open settings'));
+ g.onclick=function(){try{if(AP&&AP.openChannel)AP.openChannel();else if(AP&&AP.openNotifSettings)AP.openNotifSettings()}catch(e){}setFlag('kl.nfail');try{b.remove()}catch(e){}};
+ b.appendChild(g);
+ var n=el('button','btn ghost',L('خلاص','Dismiss'));
+ n.onclick=function(){setFlag('kl.nfail');try{b.remove()}catch(e){}};
+ b.appendChild(n);
+ W.insertBefore(b,W.firstChild);
+}
 function card(){
  var W=document.getElementById('tab-today');if(!W||!AP||!AP.notifState)return;
- var o1=document.getElementById('nt2');if(o1)o1.remove();
  var o2=document.getElementById('nt2pw');if(o2)o2.remove();
- var s=st(),d=dg(),box=null;
- if(!s.allowed){
-  box=el('div','card');box.id='nt2';
-  box.appendChild(el('b',null,L('خلّي Kcal Lens يفكّرك بوجباتك','Let Kcal Lens remind you about your meals')));
-  box.appendChild(el('p','note',L('محتاج إذن الإشعارات من الموبايل، وده كل اللي هيطلبه منك.','It needs the phone notification permission, and that is all it will ever ask for.')));
-  var b=el('button','btn',L('اسمح بالإشعارات','Allow notifications'));
-  b.onclick=function(){
-   if(busy)return;busy=true;
-   try{if(AP.askNotif)AP.askNotif()}catch(e){}
-   setTimeout(function(){busy=false;
-    var s2=st();
-    if(!s2.allowed){try{if(AP.openNotifSettings)AP.openNotifSettings()}catch(e){}}
-    card()},1600)};
-  box.appendChild(b);
- }else if(d.channelOn===false){
-  box=el('div','card');box.id='nt2';
-  box.appendChild(el('b',null,L('إشعارات Kcal Lens مقفولة من إعدادات الموبايل','Kcal Lens notifications are off in the phone settings')));
-  box.appendChild(el('p','note',L('الإذن مفتوح، بس قناة الإشعارات نفسها مقفولة. افتحها من هنا.','The permission is on, but the notification channel itself is off. Open it here.')));
-  var b2=el('button','btn',L('افتح قناة الإشعارات','Open the notification channel'));
-  b2.onclick=function(){try{AP.openChannel()}catch(e){}};
-  box.appendChild(b2);
- }
- if(box){
-  var t=el('button','btn ghost',L('جرّب إشعار دلوقتي','Send a test notification now'));
-  t.onclick=function(){
-   var r={ok:false};try{r=JSON.parse(AP.testNotif?AP.testNotif():'{}')||r}catch(e){}
-   var msg=r.ok?L('اتبعت إشعار دلوقتي. لو مش شايفه، بص على مستوى الصوت ووضع عدم الإزعاج.','Posted just now. If you do not see it, check the volume and Do Not Disturb.'):L('مفيش إشعار اتبعت: التطبيق مش مسموح له ينبّه، يعني المشكلة في الإذن مش في الإرسال.','Nothing was posted: the app is not allowed to notify, so it is the permission, not the sending.');
-   lastTest={ok:!!r.ok};
-   var m=box.querySelector('.nt2msg');
-   if(!m){m=el('p','note nt2msg','');box.appendChild(m)}
-   m.className='note nt2msg'+(r.ok?'':' err');
-   m.textContent=msg;
-  };
-  box.appendChild(t);
-  if(lastTest){var lm=el('p','note nt2msg'+(lastTest.ok?'':' err'),lastTest.ok?L('اتبعت إشعار دلوقتي. لو مش شايفه، بص على مستوى الصوت ووضع عدم الإزعاج.','Posted just now. If you do not see it, check the volume and Do Not Disturb.'):L('مفيش إشعار اتبعت: التطبيق مش مسموح له ينبّه، يعني المشكلة في الإذن مش في الإرسال.','Nothing was posted: the app is not allowed to notify, so it is the permission, not the sending.'));box.appendChild(lm)}
-  W.insertBefore(box,W.firstChild);
- }
- /* 3. the power-saving prompt, once, only when the phone needs it */
+ var d=dg();
+/* 3. the power-saving prompt, once, only when the phone needs it */
  if(!flag('kl.pw')&&(d.battery===false||hasAS())){
+  setFlag('kl.pw');   /* shown once in its life: never on a later launch */
   var pb=el('div','card');pb.id='nt2pw';
   pb.appendChild(el('b',null,L('الموبايل ده بيوقف التطبيقات في الخلفية','This phone stops apps in the background')));
   pb.appendChild(el('p','note',L('وساعتها التنبيه مش هيوصل. افتح الإعدادين دول مرة واحدة وخلاص.','Then the reminder never arrives. Open these two once and you are done.')));
@@ -78,13 +58,12 @@ function card(){
   var done=el('button','btn ghost',L('تمام، اخفي ده','Done, hide this'));
   done.onclick=function(){setFlag('kl.pw');pb.remove()};
   pb.appendChild(done);
-  var anchor=document.getElementById('nt2');
-  W.insertBefore(pb,anchor?anchor.nextSibling:W.firstChild);
+  W.insertBefore(pb,W.firstChild);
  }
 }
 
 /* 4. after an analysis is saved, one quiet line on the App notices channel */
-window.__kcalSaved=function(){try{if(AP&&AP.notifyAnalysis)AP.notifyAnalysis()}catch(e){}};
+window.__kcalSaved=function(){var r={ok:true};try{if(AP&&AP.notifyAnalysis)r=JSON.parse(AP.notifyAnalysis()||'{}')||r}catch(e){}if(r&&r.ok===false)failNote()};
 
 /* 5. keep the card honest when the app comes back to the front */
 var prevPerm=window.onNotifPerm;
