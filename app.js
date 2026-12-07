@@ -14,7 +14,8 @@ function gfetch(m,b){var C=window.MM_CONFIG||{};
  return gpost(pu,{'Content-Type':'application/json','apikey':C.anonKey||'','Authorization':'Bearer '+(C.anonKey||'')},b).then(function(x){return x.ok?x:refused()},function(){return refused()})}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function tot(a){return a.reduce(function(t,i){return{k:t.k+i.kcal,p:t.p+i.p,c:t.c+i.c,f:t.f+i.f}},{k:0,p:0,c:0,f:0})}
-var cur={name:'Koshary',kcal:150,p:5,c:26,f:3,unit:350,unitName:'box'};
+var cur={name:'Koshary',kcal:150,p:5,c:26,f:3,unit:350,unitName:'box',uk:'',ug:0};
+var umode=0,un=1;   /* 0 = count the food's own unit, 1 = grams */
 function food(){return cur}
 function nz(s){return String(s).toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي')}
 var EST=ls.get('est.v1',[]),IDX=null,qs='';
@@ -75,7 +76,7 @@ function ak(s){s=nz(s).replace(/\([^)]*\)/g,' ').replace(/من غير|بدون|�
 function buildIdx(){IDX=[];
  EST.forEach(function(e){IDX.push({k:nz(e.term+' '+e.name+' '+(e.ar||'')),lab:e.name,sub:(e.ar||'AI estimate'),f:e,g:0,cat:catOf(e.name,e.l,'dishes')})});
  (window.KCAL_ALL||[]).forEach(function(a){var liq=a[9]?1:0;
-  IDX.push({k:nz(a[0]+' '+a[1]+(liq?' drink':'')),lab:a[1],sub:a[0],f:{name:a[1],kcal:a[2],p:a[3],c:a[4],f:a[5],unit:a[6],unitName:a[7],l:liq,note:a[8]||''},g:a[0]?1:2,cat:a[10]||catOf(a[1],liq,'dishes')})});
+  IDX.push({k:nz(a[0]+' '+a[1]+(liq?' drink':'')),lab:a[1],sub:a[0],f:{name:a[1],kcal:a[2],p:a[3],c:a[4],f:a[5],unit:a[6],unitName:a[7],uk:(window.KU?KU.kind(a[7]):''),ug:(a[6]||0),l:liq,note:a[8]||''},g:a[0]?1:2,cat:a[10]||catOf(a[1],liq,'dishes')})});
  IDX.forEach(function(x){x.grp=grpOf(x.cat,x.lab)});}
 function search(q,cat){if(!IDX)buildIdx();var t=nz(q).trim().split(/\s+/).filter(Boolean),S0=Data.get(),out=[];
  if(!t.length){if(cat==='recent'){S0.favs.forEach(function(f){out.push({lab:f.name,sub:'',f:f,cat:'fav'})});S0.recents.forEach(function(f){if(!S0.favs.some(function(z){return z.name===f.name}))out.push({lab:f.name,sub:'',f:f,cat:'recent'})});return out}if(cat==='all'){S0.favs.forEach(function(f){out.push({lab:f.name,sub:'',f:f,cat:'fav'})});S0.recents.forEach(function(f){if(!S0.favs.some(function(z){return z.name===f.name}))out.push({lab:f.name,sub:'',f:f,cat:'recent'})});var cnt={};IDX.forEach(function(x){if(x.g>1||x.cat==='other')return;cnt[x.cat]=(cnt[x.cat]||0)+1;if(cnt[x.cat]<=5)out.push(x)});return out}
@@ -83,10 +84,25 @@ function search(q,cat){if(!IDX)buildIdx();var t=nz(q).trim().split(/\s+/).filter
  var sc=[];IDX.forEach(function(x){if(cat!=='all'&&x.cat!==cat)return;for(var i=0;i<t.length;i++)if(x.k.indexOf(t[i])<0)return;var w=x.k.split(/\s+/),pre=0;for(var i=0;i<w.length;i++)if(w[i].indexOf(t[0])===0){pre=1;break}
   sc.push({x:x,s:x.g*10+(pre?0:5)+(x.k.indexOf(t[0])===0?-1:0)+x.k.length/200})});
  sc.sort(function(a,b){return a.s-b.s});return sc.slice(0,60).map(function(o){return o.x})}
-function pick(x){cur=x.f;grams=cur.unit||100;picked=true;renderSel();var rows=document.querySelectorAll('#res2 .fr');for(var i=0;i<rows.length;i++)rows[i].classList.toggle('on',rows[i]._f===cur);var s=$('selp');if(s&&s.scrollIntoView)s.scrollIntoView({block:'start',behavior:'smooth'})}
+function pick(x){cur=x.f;grams=cur.unit||100;var _u=(window.KU?KU.of(cur):null);umode=_u?0:1;un=1;if(_u)grams=Math.max(1,Math.round(un*_u.g));else grams=Math.max(5,Math.round(grams/5)*5);picked=true;renderSel();var rows=document.querySelectorAll('#res2 .fr');for(var i=0;i<rows.length;i++)rows[i].classList.toggle('on',rows[i]._f===cur);var s=$('selp');if(s&&s.scrollIntoView)s.scrollIntoView({block:'start',behavior:'smooth'})}
 function U(f){return f.l?'ml':'g'}
-function renderSel(){var s=$('selp');if(!picked){s.hidden=true;return}s.hidden=false;var f=food();$('spn').textContent=f.name;$('spsub').textContent=f.unitName?('1 '+f.unitName+' is about '+f.unit+' '+U(f)):'';$('slbl').textContent='Amount';$('sl').max=Math.max(600,Math.round((f.unit||100)*4/5)*5);$('sl').value=grams;desc();if(window.refFav)window.refFav()}
-function desc(){var f=food();if(!picked)return;var k=grams/100;$('spk').textContent=r(f.kcal*k);$('spu').textContent=' kcal for '+grams+' '+U(f);$('sdesc').textContent=f.note||'';var m=$('spm');m.innerHTML='';[['Protein',f.p],['Carbs',f.c],['Fat',f.f]].forEach(function(z){var d=el('div','mc');d.appendChild(el('b',null,(Math.round(z[1]*k*10)/10)+' g'));d.appendChild(el('span',null,z[0]));m.appendChild(d)})}
+function uOf(f){try{return window.KU?KU.of(f):null}catch(e){return null}}
+function gt(g,f){try{return window.KU?KU.gtxt(g,f.l):(g+' '+U(f))}catch(e){return g+' '+U(f)}}
+function ARL(){try{return window.KU?KU.lang()==='ar':false}catch(e){return false}}
+function effG(){var u=uOf(food());return (umode===0&&u)?Math.max(1,Math.round(un*u.g)):grams}
+function renderSel(){var s=$('selp');if(!picked){s.hidden=true;return}s.hidden=false;var f=food(),u=uOf(f);
+ if(!u)umode=1;else if(umode===0)grams=Math.max(1,Math.round(un*u.g));
+ $('spn').textContent=f.name;
+ $('spsub').textContent=u?(KU.word(u.k,1)+' \u2248 '+gt(u.g,f)):'';
+ var C=$('uchips');
+ if(C){C.innerHTML='';if(u){[['u',KU.unitLabel(u.k)],['g',ARL()?'\u062C\u0645':U(f)]].forEach(function(z){var on=(z[0]==='u')===(umode===0);var b=el('button','chip'+(on?' on':''),z[1]);b.onclick=function(){umode=(z[0]==='u')?0:1;if(umode===0)un=Math.max(1,Math.round(grams/(u.g||100)));else grams=Math.max(1,Math.round(un*(u.g||100)));renderSel()};C.appendChild(b)})}}
+ if(umode===0&&u){$('slbl').textContent='';$('sl').min=1;$('sl').max=20;$('sl').step=1;$('sl').value=un}
+ else{$('slbl').textContent=u?'':(ARL()?'\u0627\u0644\u0643\u0645\u064A\u0629 \u0628\u0627\u0644\u062C\u0631\u0627\u0645':'Amount in grams');$('sl').min=5;$('sl').max=Math.max(600,Math.round((f.unit||100)*4/5)*5);$('sl').step=5;$('sl').value=grams}
+ desc();if(window.refFav)window.refFav()}
+function desc(){var f=food();if(!picked)return;var u=uOf(f),g=effG(),k=g/100;$('spk').textContent=r(f.kcal*k);
+ if(umode===0&&u)$('spu').textContent=ARL()?(' \u0633\u0639\u0631\u0629 \u062D\u0631\u0627\u0631\u064A\u0629 \u00B7 '+KU.phrase(un,u.k)+' = '+gt(g,f)):(' kcal for '+KU.phrase(un,u.k)+' = '+g+' '+U(f));
+ else $('spu').textContent=(ARL()?' \u0633\u0639\u0631\u0629 \u062D\u0631\u0627\u0631\u064A\u0629 \u00B7 '+gt(g,f):' kcal for '+g+' '+U(f));
+ $('sdesc').textContent=f.note||'';var m=$('spm');m.innerHTML='';[['Protein',f.p],['Carbs',f.c],['Fat',f.f]].forEach(function(z){var d=el('div','mc');d.appendChild(el('b',null,(Math.round(z[1]*k*10)/10)+' g'));d.appendChild(el('span',null,z[0]));m.appendChild(d)})}
 function renderManual(keep){var R=$('res2');R.innerHTML='';var q=$('q').value.trim();qs=q;var key2=q+'|'+curCat;if(key2!==lastKey){moreN=25;lastKey=key2}
  var L=q?search(q,'all'):search('',curCat);
  var CC=$('catchips');if(!CC.firstChild){CATS.forEach(function(c){var b=el('button','chip',c[1]);b.dataset.c=c[0];b.onclick=function(){curCat=c[0];$('q').value='';renderManual();b.scrollIntoView&&b.scrollIntoView({inline:'center',block:'nearest'})};CC.appendChild(b)})}
@@ -94,7 +110,7 @@ function renderManual(keep){var R=$('res2');R.innerHTML='';var q=$('q').value.tr
  var order=['fav','recent','drinks','dishes','snacks','dairy','bread','produce','protein','fast','other'],rank={};order.forEach(function(c,i){rank[c]=i});
  if(q){var ix=L.map(function(x,i){return[x,i]});ix.sort(function(a,b){return rank[a[0].cat]-rank[b[0].cat]||a[1]-b[1]});L=ix.map(function(z){return z[0]})}
  var total=L.length,last=null;
- function frow(x){var d=el('button','fr'+(x.f===cur&&picked?' on':''));d._f=x.f;var l=el('span','fl');l.appendChild(el('span','fn',x.lab));var sb=x.sub&&x.sub!==x.lab?x.sub:(x.f.unitName?'1 '+x.f.unitName+' · '+x.f.unit+' '+U(x.f):'');if(sb)l.appendChild(el('small',null,sb));var k=el('span','fk');k.appendChild(el('b',null,String(Math.round(x.f.kcal))));k.appendChild(el('small',null,'kcal/100 '+U(x.f)));d.appendChild(l);d.appendChild(k);d.onclick=function(){pick(x)};R.appendChild(d)}
+ function frow(x){var d=el('button','fr'+(x.f===cur&&picked?' on':''));d._f=x.f;var l=el('span','fl');l.appendChild(el('span','fn',x.lab));var _uu=uOf(x.f),us=_uu?(KU.word(_uu.k,1)+' '+gt(_uu.g,x.f)):'';var sb=x.sub&&x.sub!==x.lab?x.sub:((!_uu&&x.f.unitName)?('1 '+x.f.unitName+' · '+x.f.unit+' '+U(x.f)):'');if(us)sb=sb?(sb+' · '+us):us;if(sb)l.appendChild(el('small',null,sb));var k=el('span','fk');k.appendChild(el('b',null,String(Math.round(x.f.kcal))));k.appendChild(el('small',null,'kcal/100 '+U(x.f)));d.appendChild(l);d.appendChild(k);d.onclick=function(){pick(x)};R.appendChild(d)}
  function moreBtn(){if(total>moreN){var mb=el('button','btn ghost','Show more ('+(total-moreN)+')');mb.style.width='100%';mb.onclick=function(){moreN+=25;renderManual()};R.appendChild(mb)}}
  if(q){var _ar=(window.__L&&window.__L()==='ar');R.appendChild(el('div','gh',_ar?((total===1?'نتيجة واحدة':total+' نتيجة')+' في كل الأقسام'):(total+' result'+(total===1?'':'s')+' in all categories')));L.slice(0,moreN).forEach(function(x){if(x.cat!==last){last=x.cat;var h=el('div','gh');h.appendChild(el('span',null,CN[last]||last));R.appendChild(h)}frow(x)});moreBtn()}
  else if(curCat==='recent'){R.appendChild(el('div','gh','Favorites and recent'));L.slice(0,moreN).forEach(frow);moreBtn()}
@@ -121,8 +137,8 @@ function estimate(term){var m=$('estmsg');m.className='note';var key2=nz(term);
   EST.unshift(e);EST=EST.slice(0,100);ls.set('est.v1',EST);IDX=null;m.textContent='Estimated and saved on this phone. Approximate.';pick({f:e})}).catch(function(e){m.className='note err';m.textContent=(e&&e.message)||'Could not estimate.'})}
 $('q').oninput=function(){renderManual()};
 document.addEventListener('input',function(e){if(e.target&&e.target.id==='q'&&!e.target.oninput)renderManual()},true);
-$('sl').oninput=function(){grams=+this.value;desc()};
-$('add').onclick=function(){var f=food(),k=grams/100;var nm=f.name,kc=r(f.kcal*k);addItem({name:f.name,u:f.l?'ml':'g',g:grams,kcal:r(f.kcal*k),p:r(f.p*k),c:r(f.c*k),f:r(f.f*k)},f);var id=window.__lastId;resetAdd();showAdded([id],nm,kc)};
+$('sl').oninput=function(){var u=uOf(food());if(umode===0&&u){un=Math.max(1,+this.value);grams=Math.round(un*u.g)}else{grams=+this.value}desc()};
+$('add').onclick=function(){var f=food(),u=uOf(f),g=effG(),k=g/100;var nm=f.name,kc=r(f.kcal*k);addItem({name:f.name,u:f.l?'ml':'g',g:g,kcal:r(f.kcal*k),p:r(f.p*k),c:r(f.c*k),f:r(f.f*k),n:(umode===0&&u)?un:null,uk:(umode===0&&u)?u.k:null},f);var id=window.__lastId;resetAdd();showAdded([id],nm,kc)};
 function renderKey(){var K=$('keybox');K.innerHTML='';
  /* the app ships with a key, so nobody is ever asked for one. A saved key of their own wins. */
  var own=ls.get('gemini.key','')||'';key=own||builtinKey;
@@ -174,10 +190,10 @@ $('snap').onclick=function(){var v=$('vid');if(!v.videoWidth)return;var c=docume
 $('stop').onclick=stopCam;
 $('gal').onclick=function(){$('file').click()};
 $('file').onchange=function(){var f=this.files&&this.files[0];this.value='';if(!f)return;var u=URL.createObjectURL(f);shrink(u,1024,.8).then(function(d){URL.revokeObjectURL(u);setImg(d)}).catch(function(){$('msg').textContent='Could not open that image. Try another one.'})};
-var ASK='You are a careful nutrition expert working in Egypt. The image shows food and/or drink: a meal, a snack, a packaged item, or any drink in a cup, glass, bottle or can. Never refuse. The user speaks Egyptian colloquial Arabic and the food is Egyptian and Arab food: koshary, molokhia, fesikh, ringa, ful medames, ta\'meya, basterma, hawawshi, iskenderani liver, fatta, mahshi, bessara, om ali, kahk, basbousa, qatr, baladi bread, roumy cheese, halawa tahiniya, sogok, mombar, shakshuka, bamia, waraq enab. Read names in Egyptian dialect and in the spellings people actually type, including misspellings and Arabizi. When the dish is Egyptian or Arab, name the Egyptian dish first and never swap it for a Western equivalent you are unsure about; if you are unsure, choose the Egyptian or Arab dish that fits best. Identify every visible component. For each component estimate the amount (g for solids, ml for drinks and other liquids; put the number in g and set unit to g or ml), kcal (best), kcal_low, kcal_high, protein, carbs, fat (best values), the English name (name), the Egyptian Arabic name (name_ar, Arabic script), plus a short note in English (note_en) and Egyptian-friendly Arabic (note_ar) naming the assumption that changes the number (for example cheese type, oil amount, portion). Give total_low and total_high for everything shown, 2 to 4 short assumptions (assumptions_en, assumptions_ar), 2 to 3 scenarios (label_en, label_ar, kcal) such as light oil versus heavy oil, and one-sentence summaries summary_en and summary_ar. Keep every text short. Return JSON only.';
+var ASK='You are a careful nutrition expert working in Egypt. The image shows food and/or drink: a meal, a snack, a packaged item, or any drink in a cup, glass, bottle or can. Never refuse. The user speaks Egyptian colloquial Arabic and the food is Egyptian and Arab food: koshary, molokhia, fesikh, ringa, ful medames, ta\'meya, basterma, hawawshi, iskenderani liver, fatta, mahshi, bessara, om ali, kahk, basbousa, qatr, baladi bread, roumy cheese, halawa tahiniya, sogok, mombar, shakshuka, bamia, waraq enab. Read names in Egyptian dialect and in the spellings people actually type, including misspellings and Arabizi. When the dish is Egyptian or Arab, name the Egyptian dish first and never swap it for a Western equivalent you are unsure about; if you are unsure, choose the Egyptian or Arab dish that fits best. Identify every visible component. Also give count (how many of the natural unit you mean) and unit_kind (one of: egg, slice, loaf, roll, cup, glass, spoon, handful, plate, bowl, can, sandwich, piece, portion) for anything eaten by count, such as eggs, bread, cheese slices, fruit, dates, sweets and sandwiches; leave count out for anything weighed or poured. For each component estimate the amount (g for solids, ml for drinks and other liquids; put the number in g and set unit to g or ml), kcal (best), kcal_low, kcal_high, protein, carbs, fat (best values), the English name (name), the Egyptian Arabic name (name_ar, Arabic script), plus a short note in English (note_en) and Egyptian-friendly Arabic (note_ar) naming the assumption that changes the number (for example cheese type, oil amount, portion). Give total_low and total_high for everything shown, 2 to 4 short assumptions (assumptions_en, assumptions_ar), 2 to 3 scenarios (label_en, label_ar, kcal) such as light oil versus heavy oil, and one-sentence summaries summary_en and summary_ar. Keep every text short. Return JSON only.';
 var ERR={rate:'Free limit reached. Try again in a minute.',key:'The key was not accepted. Check that you copied all of it.',net:'No internet connection or a problem occurred. Try again.',bad:'Could not read the reply. Try again.'};
 var MODELS=['gemini-3.5-flash-lite','gemini-3.8-flash'];
-function callModel(model){return gfetch(model,JSON.stringify({contents:[{parts:[{text:ASK+(details()?' The user says about this food or drink (trust it over guesses): '+details().slice(0,500):'')+(window.__kitchenBlock?window.__kitchenBlock():'')+(aud?' An audio note from the user is attached: listen to it and use what it says (hidden ingredients, what the drink is, sugar or milk added, amounts in g or ml, cooking method, things not visible) over visual guesses.':'')},{inline_data:{mime_type:'image/jpeg',data:img.split(',')[1]}}].concat(aud?[{inline_data:{mime_type:'audio/wav',data:aud}}]:[])}],generationConfig:{responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{items:{type:'ARRAY',items:{type:'OBJECT',properties:{name:{type:'STRING'},name_ar:{type:'STRING'},g:{type:'NUMBER'},unit:{type:'STRING'},kcal:{type:'NUMBER'},kcal_low:{type:'NUMBER'},kcal_high:{type:'NUMBER'},p:{type:'NUMBER'},c:{type:'NUMBER'},f:{type:'NUMBER'},note_en:{type:'STRING'},note_ar:{type:'STRING'},household:{type:'STRING'}},required:['name','name_ar','g','unit','kcal','kcal_low','kcal_high','p','c','f','note_en','note_ar','household']}},total_low:{type:'NUMBER'},total_high:{type:'NUMBER'},assumptions_en:{type:'ARRAY',items:{type:'STRING'}},assumptions_ar:{type:'ARRAY',items:{type:'STRING'}},scenarios:{type:'ARRAY',items:{type:'OBJECT',properties:{label_en:{type:'STRING'},label_ar:{type:'STRING'},kcal:{type:'NUMBER'}},required:['label_en','label_ar','kcal']}},summary_en:{type:'STRING'},summary_ar:{type:'STRING'}},required:['items','total_low','total_high','assumptions_en','assumptions_ar','scenarios','summary_en','summary_ar']}}})).then(function(x){return x.text().then(function(t){return{status:x.status,ok:x.ok,text:t}})})}
+function callModel(model){return gfetch(model,JSON.stringify({contents:[{parts:[{text:ASK+(details()?' The user says about this food or drink (trust it over guesses): '+details().slice(0,500):'')+(window.__kitchenBlock?window.__kitchenBlock():'')+(aud?' An audio note from the user is attached: listen to it and use what it says (hidden ingredients, what the drink is, sugar or milk added, amounts in g or ml, cooking method, things not visible) over visual guesses.':'')},{inline_data:{mime_type:'image/jpeg',data:img.split(',')[1]}}].concat(aud?[{inline_data:{mime_type:'audio/wav',data:aud}}]:[])}],generationConfig:{responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{items:{type:'ARRAY',items:{type:'OBJECT',properties:{name:{type:'STRING'},name_ar:{type:'STRING'},g:{type:'NUMBER'},unit:{type:'STRING'},kcal:{type:'NUMBER'},kcal_low:{type:'NUMBER'},kcal_high:{type:'NUMBER'},p:{type:'NUMBER'},c:{type:'NUMBER'},f:{type:'NUMBER'},note_en:{type:'STRING'},note_ar:{type:'STRING'},household:{type:'STRING'}},count:{type:'NUMBER'},unit_kind:{type:'STRING'},required:['name','name_ar','g','unit','kcal','kcal_low','kcal_high','p','c','f','note_en','note_ar','household']}},total_low:{type:'NUMBER'},total_high:{type:'NUMBER'},assumptions_en:{type:'ARRAY',items:{type:'STRING'}},assumptions_ar:{type:'ARRAY',items:{type:'STRING'}},scenarios:{type:'ARRAY',items:{type:'OBJECT',properties:{label_en:{type:'STRING'},label_ar:{type:'STRING'},kcal:{type:'NUMBER'}},required:['label_en','label_ar','kcal']}},summary_en:{type:'STRING'},summary_ar:{type:'STRING'}},required:['items','total_low','total_high','assumptions_en','assumptions_ar','scenarios','summary_en','summary_ar']}}})).then(function(x){return x.text().then(function(t){return{status:x.status,ok:x.ok,text:t}})})}
 function failMsg(m,x){if(_prefused)return 'خدمة قراءة الصور مش متاحة دلوقتي. جرّب تاني بعد شوية، أو استخدم البحث اليدوي.';var d='';try{var e=JSON.parse(x.text).error;d=(e.status||'')+(e.message?': '+e.message:'');var rs=(e.details||[]).map(function(z){return z.reason}).filter(Boolean)[0];if(rs)d+=' ['+rs+']'}catch(z){d=(x.text||'').slice(0,160)}
  var hint=x.status===429?' (free limit reached, try again in a minute)':(x.status===401||x.status===403)?' (key problem)':x.status===404?' (model not found)':'';return 'HTTP '+x.status+hint+(d?' - '+d.slice(0,300):'')+' [model '+m+']'}
 $('go').onclick=function(){if(!img)return;if(!key&&!_gp){goSettings();return}var btn=$('go');btn.disabled=true;btn.textContent='Analyzing…';$('msg').textContent='';$('res').innerHTML='';
@@ -186,7 +202,16 @@ $('go').onclick=function(){if(!img)return;if(!key&&!_gp){goSettings();return}var
    if(x.status===404&&i+1<MODELS.length)return attempt(i+1);
    if(!x.ok){fail(failMsg(MODELS[i],x));return}
    var o;try{var j=JSON.parse(x.text),t=j.candidates[0].content.parts.map(function(p){return p.text||''}).join('');o=JSON.parse(t.replace(/^```json|```$/g,'').trim())}catch(e){fail('Could not read the reply ('+e.message+'). Raw: '+x.text.slice(0,200));return}
-   res=(o.items||[]).map(function(i){return{name:String(i.name),ar:String(i.name_ar||''),u:/ml|l/i.test(String(i.unit||''))&&!/^g/i.test(String(i.unit||''))?'ml':'g',g:r(i.g),kcal:r(i.kcal),p:r(i.p),c:r(i.c),f:r(i.f),lo:r(i.kcal_low),hi:r(i.kcal_high),ne:String(i.note_en||''),na:String(i.note_ar||''),hh:String(i.household||'')}});showRes(o)})}
+   res=(o.items||[]).map(function(i){var it={name:String(i.name),ar:String(i.name_ar||''),u:/ml|l/i.test(String(i.unit||''))&&!/^g/i.test(String(i.unit||''))?'ml':'g',g:r(i.g),kcal:r(i.kcal),p:r(i.p),c:r(i.c),f:r(i.f),lo:r(i.kcal_low),hi:r(i.kcal_high),ne:String(i.note_en||''),na:String(i.note_ar||''),hh:String(i.household||'')};
+    /* the database wins over the model: a known food carries the weight of its own unit */
+    var db=(window.KU?KU.find(it.ar,it.name):null);
+    if(db&&db.k){it.uk=db.k;it.ug=db.g;
+     var cnt=Number(i.count||0),oldG=it.g||0,newG=0;
+     if(cnt>0)newG=Math.max(1,Math.round(cnt*db.g));
+     else if(oldG>0)newG=Math.max(1,Math.round((Math.round(oldG/db.g)||1)*db.g));
+     if(newG>0&&oldG>0&&newG!==oldG){var ff=newG/oldG;it.kcal=r(it.kcal*ff);it.p=Math.round(it.p*ff*10)/10;it.c=Math.round(it.c*ff*10)/10;it.f=Math.round(it.f*ff*10)/10;it.lo=r(it.lo*ff);it.hi=r(it.hi*ff);it.g=newG}
+     else if(newG>0)it.g=newG}
+    return it});showRes(o)})}
  attempt(0).catch(function(e){fail('Network error before reaching Google: '+(e&&e.message?e.message:e))}).then(function(){btn.disabled=false;btn.textContent='Analyze food or drink'})};
 function showRes(o){
  var R=$('res');R.innerHTML='';$('msg').className='note';
@@ -224,16 +249,19 @@ function renderEdit(){
   row.appendChild(top);
 
   var bot=el('div','ebot');
+  var iu=uOf(it);if(iu&&it.um===undefined)it.um=0;
+  var isU=!!(iu&&it.um===0),ustep=isU?iu.g:10,unn=isU?Math.max(1,Math.round(it.g/iu.g)):it.g;
   var st=el('div','stp');
   var mi=el('button','stpbtn','\u2212');mi.setAttribute('aria-label','Less of '+(it.name||'this item'));
-  mi.onclick=function(){setG(it,it.g-10);renderEdit()};
-  var gi=el('input','ged');gi.type='number';gi.inputMode='numeric';gi.value=it.g;gi.setAttribute('aria-label','Amount in '+(it.u==='ml'?'ml':'grams'));
-  gi.oninput=function(){var v=parseFloat(gi.value);if(v>0)setG(it,v)};
+  mi.onclick=function(){setG(it,it.g-ustep);renderEdit()};
+  var gi=el('input','ged');gi.type='number';gi.inputMode='numeric';gi.value=unn;gi.setAttribute('aria-label','Amount in '+(isU?KU.unitLabel(iu.k):(it.u==='ml'?'ml':'grams')));
+  gi.oninput=function(){var v=parseFloat(gi.value);if(v>0)setG(it,isU?v*iu.g:v)};
   gi.onblur=function(){renderEdit()};
   var pl=el('button','stpbtn','+');pl.setAttribute('aria-label','More of '+(it.name||'this item'));
-  pl.onclick=function(){setG(it,it.g+10);renderEdit()};
-  st.appendChild(mi);st.appendChild(gi);st.appendChild(el('span','gunit',it.u==='ml'?'ml':'g'));st.appendChild(pl);
+  pl.onclick=function(){setG(it,it.g+ustep);renderEdit()};
+  st.appendChild(mi);st.appendChild(gi);st.appendChild(el('span','gunit',isU?KU.word(iu.k,unn):(it.u==='ml'?'ml':'g')));st.appendChild(pl);
   bot.appendChild(st);
+  if(iu){var uc=el('div','chips');[['u',KU.unitLabel(iu.k)],['g',ARL()?'\u062C\u0645':'g']].forEach(function(z){var on=(z[0]==='u')===(it.um===0);var b=el('button','chip'+(on?' on':''),z[1]);b.onclick=function(){it.um=(z[0]==='u')?0:1;renderEdit()};uc.appendChild(b)});bot.appendChild(uc)}
 
   if(it.manual){
    var kb=el('div','stp');
@@ -242,7 +270,7 @@ function renderEdit(){
    kb.appendChild(ki);kb.appendChild(el('span','gunit','kcal'));
    bot.appendChild(kb);
   } else {
-   bot.appendChild(el('b','ekc',r(it.kcal)+' kcal'));
+   bot.appendChild(el('b','ekc',r(it.kcal)+' kcal'+(isU?' \u00B7 '+KU.gtxt(it.g,it.u==='ml'):'')));
   }
   row.appendChild(bot);
   R.appendChild(row);
@@ -266,7 +294,7 @@ function renderEdit(){
   res.forEach(function(it){
    if(!(it.name||'').trim())return;
    var g=it.g||100,q=100/(g||100);kk+=it.kcal;nms.push(it.name);
-   addItem({name:it.name,u:it.u,g:g,kcal:r(it.kcal),p:r(it.p),c:r(it.c),f:r(it.f),th:thumb||null,hh:it.hh||null},
+   addItem({name:it.name,u:it.u,g:g,kcal:r(it.kcal),p:r(it.p),c:r(it.c),f:r(it.f),n:(it.uk&&it.ug)?Math.max(1,Math.round(g/it.ug)):null,uk:it.uk||null,th:thumb||null,hh:it.hh||null},
     {name:it.name,kcal:r(it.kcal*q),p:Math.round(it.p*q*10)/10,c:Math.round(it.c*q*10)/10,f:Math.round(it.f*q*10)/10,unit:g,unitName:'portion',l:it.u==='ml'?1:0},true);
    ids.push(window.__lastId);
   });
