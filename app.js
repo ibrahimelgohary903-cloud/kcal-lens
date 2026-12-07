@@ -74,16 +74,17 @@ function catOf(name,l,def){var n=String(name);if(def==='dishes'||def==='drinks')
 function ck(s){s=String(s).toLowerCase().replace(/\([^)]*\)/g,' ').replace(/no sugar|without sugar|sugar free|sugarless|no added sugar/g,' unsweetened ').replace(/[^a-z0-9 ]/g,' ').replace(/pepsi|coca cola|coke/g,'cola').replace(/7 ?up|sprite/g,'lemon lime soda').replace(/fanta|mirinda/g,'orange soda').replace(/skimmed/g,'skim').replace(/instant coffee|nescaf\w*/g,'nescafe').replace(/semi skim/g,'semiskim');var w=s.split(/\s+/).filter(function(x){return x&&['with','and','the','a','of','black','plain','regular','fresh','americano','sweetened','drink','sugar','packaged','typical'].indexOf(x)<0});w=w.filter(function(x,i){return w.indexOf(x)===i});w.sort();return w.join(' ')}
 function ak(s){s=nz(s).replace(/\([^)]*\)/g,' ').replace(/من غير|بدون|ب دون/g,' بدون ').replace(/[^\u0600-\u06FFa-z0-9 ]/g,' ');var w=s.split(/\s+/).filter(Boolean);w.sort();return w.join(' ')}
 function buildIdx(){IDX=[];
- EST.forEach(function(e){IDX.push({k:nz(e.term+' '+e.name+' '+(e.ar||'')),lab:e.name,sub:(e.ar||'AI estimate'),f:e,g:0,cat:catOf(e.name,e.l,'dishes')})});
+ EST.forEach(function(e){IDX.push({k:nz(e.term+' '+e.name+' '+(e.ar||'')),lab:e.name,sub:(e.ar||'AI estimate'),ar:e.ar||'',f:e,g:0,cat:catOf(e.name,e.l,'dishes')})});
  (window.KCAL_ALL||[]).forEach(function(a){var liq=a[9]?1:0;
-  IDX.push({k:nz(a[0]+' '+a[1]+(liq?' drink':'')),lab:a[1],sub:a[0],f:{name:a[1],kcal:a[2],p:a[3],c:a[4],f:a[5],unit:a[6],unitName:a[7],uk:(window.KU?KU.kind(a[7]):''),ug:(a[6]||0),l:liq,note:a[8]||''},g:a[0]?1:2,cat:a[10]||catOf(a[1],liq,'dishes')})});
+  IDX.push({k:nz(a[0]+' '+a[1]+(liq?' drink':'')),lab:a[1],sub:a[0],ar:a[0]||'',f:{name:a[1],ar:a[0]||'',kcal:a[2],p:a[3],c:a[4],f:a[5],unit:a[6],unitName:a[7],uk:(window.KU?KU.kind(a[7]):''),ug:(a[6]||0),l:liq,note:a[8]||''},g:a[0]?1:2,cat:a[10]||catOf(a[1],liq,'dishes')})});
  IDX.forEach(function(x){x.grp=grpOf(x.cat,x.lab)});}
 function search(q,cat){if(!IDX)buildIdx();var t=nz(q).trim().split(/\s+/).filter(Boolean),S0=Data.get(),out=[];
  if(!t.length){if(cat==='recent'){S0.favs.forEach(function(f){out.push({lab:f.name,sub:'',f:f,cat:'fav'})});S0.recents.forEach(function(f){if(!S0.favs.some(function(z){return z.name===f.name}))out.push({lab:f.name,sub:'',f:f,cat:'recent'})});return out}if(cat==='all'){S0.favs.forEach(function(f){out.push({lab:f.name,sub:'',f:f,cat:'fav'})});S0.recents.forEach(function(f){if(!S0.favs.some(function(z){return z.name===f.name}))out.push({lab:f.name,sub:'',f:f,cat:'recent'})});var cnt={};IDX.forEach(function(x){if(x.g>1||x.cat==='other')return;cnt[x.cat]=(cnt[x.cat]||0)+1;if(cnt[x.cat]<=5)out.push(x)});return out}
   var L=IDX.filter(function(x){return x.cat===cat&&x.g<2});L.sort(function(a,b){return a.g-b.g});var seen={},uq=[];L.forEach(function(x){if(seen[x.lab])return;seen[x.lab]=1;uq.push(x)});return uq}
  var sc=[];IDX.forEach(function(x){if(cat!=='all'&&x.cat!==cat)return;for(var i=0;i<t.length;i++)if(x.k.indexOf(t[i])<0)return;var w=x.k.split(/\s+/),pre=0;for(var i=0;i<w.length;i++)if(w[i].indexOf(t[0])===0){pre=1;break}
   sc.push({x:x,s:x.g*10+(pre?0:5)+(x.k.indexOf(t[0])===0?-1:0)+x.k.length/200})});
- sc.sort(function(a,b){return a.s-b.s});return sc.slice(0,60).map(function(o){return o.x})}
+ sc.sort(function(a,b){var ea=(ARL()&&!a.x.ar)?1:0,eb=(ARL()&&!b.x.ar)?1:0;return (ea-eb)||(a.s-b.s)});return sc.slice(0,60).map(function(o){return o.x})}
+function dispName(f){try{return (ARL()&&f.ar)?f.ar:(f.name||'')}catch(e){return (f&&f.name)||''}}
 function pick(x){cur=x.f;grams=cur.unit||100;var _u=(window.KU?KU.of(cur):null);umode=_u?0:1;un=1;if(_u)grams=Math.max(1,Math.round(un*_u.g));else grams=Math.max(5,Math.round(grams/5)*5);picked=true;renderSel();var rows=document.querySelectorAll('#res2 .fr');for(var i=0;i<rows.length;i++)rows[i].classList.toggle('on',rows[i]._f===cur);var s=$('selp');if(s&&s.scrollIntoView)s.scrollIntoView({block:'start',behavior:'smooth'})}
 function U(f){return f.l?'ml':'g'}
 function uOf(f){try{return window.KU?KU.of(f):null}catch(e){return null}}
@@ -92,8 +93,8 @@ function ARL(){try{return window.KU?KU.lang()==='ar':false}catch(e){return false
 function effG(){var u=uOf(food());return (umode===0&&u)?Math.max(1,Math.round(un*u.g)):grams}
 function renderSel(){var s=$('selp');if(!picked){s.hidden=true;return}s.hidden=false;var f=food(),u=uOf(f);
  if(!u)umode=1;else if(umode===0)grams=Math.max(1,Math.round(un*u.g));
- $('spn').textContent=f.name;
- $('spsub').textContent=u?(KU.word(u.k,1)+' \u2248 '+gt(u.g,f)):'';
+ $('spn').textContent=dispName(f);
+ var _sp=[];if(ARL()&&f.ar&&f.ar!==f.name)_sp.push(f.name);if(u)_sp.push(KU.word(u.k,1)+' \u2248 '+gt(u.g,f));$('spsub').textContent=_sp.join(' · ');
  var C=$('uchips');
  if(C){C.innerHTML='';if(u){[['u',KU.unitLabel(u.k)],['g',ARL()?'\u062C\u0645':U(f)]].forEach(function(z){var on=(z[0]==='u')===(umode===0);var b=el('button','chip'+(on?' on':''),z[1]);b.onclick=function(){umode=(z[0]==='u')?0:1;if(umode===0)un=Math.max(1,Math.round(grams/(u.g||100)));else grams=Math.max(1,Math.round(un*(u.g||100)));renderSel()};C.appendChild(b)})}}
  if(umode===0&&u){$('slbl').textContent='';$('sl').min=1;$('sl').max=20;$('sl').step=1;$('sl').value=un}
@@ -110,7 +111,7 @@ function renderManual(keep){var R=$('res2');R.innerHTML='';var q=$('q').value.tr
  var order=['fav','recent','drinks','dishes','snacks','dairy','bread','produce','protein','fast','other'],rank={};order.forEach(function(c,i){rank[c]=i});
  if(q){var ix=L.map(function(x,i){return[x,i]});ix.sort(function(a,b){return rank[a[0].cat]-rank[b[0].cat]||a[1]-b[1]});L=ix.map(function(z){return z[0]})}
  var total=L.length,last=null;
- function frow(x){var d=el('button','fr'+(x.f===cur&&picked?' on':''));d._f=x.f;var l=el('span','fl');l.appendChild(el('span','fn',x.lab));var _uu=uOf(x.f),us=_uu?(KU.word(_uu.k,1)+' '+gt(_uu.g,x.f)):'';var sb=x.sub&&x.sub!==x.lab?x.sub:((!_uu&&x.f.unitName)?('1 '+x.f.unitName+' · '+x.f.unit+' '+U(x.f)):'');if(us)sb=sb?(sb+' · '+us):us;if(sb)l.appendChild(el('small',null,sb));var k=el('span','fk');k.appendChild(el('b',null,String(Math.round(x.f.kcal))));k.appendChild(el('small',null,'kcal/100 '+U(x.f)));d.appendChild(l);d.appendChild(k);d.onclick=function(){pick(x)};R.appendChild(d)}
+ function frow(x){var d=el('button','fr'+(x.f===cur&&picked?' on':''));d._f=x.f;var _ar=ARL(),tt=(_ar&&x.ar)?x.ar:(x.lab||''),en=(_ar&&x.ar)?x.lab:'';var l=el('span','fl');l.appendChild(el('span','fn',tt));var _uu=uOf(x.f),us=_uu?(KU.word(_uu.k,1)+' '+gt(_uu.g,x.f)):'';var sb=en;if(!sb&&x.sub&&x.sub!==x.lab&&x.sub!==tt)sb=x.sub;if(us)sb=sb?(sb+' · '+us):us;if(sb&&sb!==tt)l.appendChild(el('small',null,sb));var k=el('span','fk');k.appendChild(el('b',null,String(Math.round(x.f.kcal))));k.appendChild(el('small',null,'kcal/100 '+U(x.f)));d.appendChild(l);d.appendChild(k);d.onclick=function(){pick(x)};R.appendChild(d)}
  function moreBtn(){if(total>moreN){var mb=el('button','btn ghost','Show more ('+(total-moreN)+')');mb.style.width='100%';mb.onclick=function(){moreN+=25;renderManual()};R.appendChild(mb)}}
  if(q){var _ar=(window.__L&&window.__L()==='ar');R.appendChild(el('div','gh',_ar?((total===1?'نتيجة واحدة':total+' نتيجة')+' في كل الأقسام'):(total+' result'+(total===1?'':'s')+' in all categories')));L.slice(0,moreN).forEach(function(x){if(x.cat!==last){last=x.cat;var h=el('div','gh');h.appendChild(el('span',null,CN[last]||last));R.appendChild(h)}frow(x)});moreBtn()}
  else if(curCat==='recent'){R.appendChild(el('div','gh','Favorites and recent'));L.slice(0,moreN).forEach(frow);moreBtn()}
@@ -138,7 +139,7 @@ function estimate(term){var m=$('estmsg');m.className='note';var key2=nz(term);
 $('q').oninput=function(){renderManual()};
 document.addEventListener('input',function(e){if(e.target&&e.target.id==='q'&&!e.target.oninput)renderManual()},true);
 $('sl').oninput=function(){var u=uOf(food());if(umode===0&&u){un=Math.max(1,+this.value);grams=Math.round(un*u.g)}else{grams=+this.value}desc()};
-$('add').onclick=function(){var f=food(),u=uOf(f),g=effG(),k=g/100;var nm=f.name,kc=r(f.kcal*k);addItem({name:f.name,u:f.l?'ml':'g',g:g,kcal:r(f.kcal*k),p:r(f.p*k),c:r(f.c*k),f:r(f.f*k),n:(umode===0&&u)?un:null,uk:(umode===0&&u)?u.k:null},f);var id=window.__lastId;resetAdd();showAdded([id],nm,kc)};
+$('add').onclick=function(){var f=food(),u=uOf(f),g=effG(),k=g/100;var nm=dispName(f),kc=r(f.kcal*k);addItem({name:nm,en:f.name,ar:f.ar||'',u:f.l?'ml':'g',g:g,kcal:r(f.kcal*k),p:r(f.p*k),c:r(f.c*k),f:r(f.f*k),n:(umode===0&&u)?un:null,uk:(umode===0&&u)?u.k:null},f);var id=window.__lastId;resetAdd();showAdded([id],nm,kc)};
 function renderKey(){var K=$('keybox');K.innerHTML='';
  /* the app ships with a key, so nobody is ever asked for one. A saved key of their own wins. */
  var own=ls.get('gemini.key','')||'';key=own||builtinKey;
@@ -239,8 +240,9 @@ function renderEdit(){
    ni.oninput=function(){it.name=ni.value};
    nm.appendChild(ni);
   } else {
-   nm.appendChild(el('b',null,it.name));
-   if(it.ar)nm.appendChild(el('small',null,it.ar));
+   nm.appendChild(el('b',null,(ARL()&&it.ar)?it.ar:it.name));
+   if(it.ar&&ARL()&&it.ar!==it.name)nm.appendChild(el('small',null,it.name));
+   else if(it.ar&&!ARL())nm.appendChild(el('small',null,it.ar));
   }
   top.appendChild(nm);
   var xb=el('button','ic sm itv','');xb.innerHTML=SV.trash;xb.setAttribute('aria-label','Remove '+(it.name||'this item'));xb.title='Remove';
@@ -293,8 +295,8 @@ function renderEdit(){
   var ids=[],nms=[],kk=0;
   res.forEach(function(it){
    if(!(it.name||'').trim())return;
-   var g=it.g||100,q=100/(g||100);kk+=it.kcal;nms.push(it.name);
-   addItem({name:it.name,u:it.u,g:g,kcal:r(it.kcal),p:r(it.p),c:r(it.c),f:r(it.f),n:(it.uk&&it.ug)?Math.max(1,Math.round(g/it.ug)):null,uk:it.uk||null,th:thumb||null,hh:it.hh||null},
+   var g=it.g||100,q=100/(g||100);kk+=it.kcal;nms.push((ARL()&&it.ar)?it.ar:it.name);
+   addItem({name:(ARL()&&it.ar)?it.ar:it.name,en:it.name,ar:it.ar||'',u:it.u,g:g,kcal:r(it.kcal),p:r(it.p),c:r(it.c),f:r(it.f),n:(it.uk&&it.ug)?Math.max(1,Math.round(g/it.ug)):null,uk:it.uk||null,th:thumb||null,hh:it.hh||null},
     {name:it.name,kcal:r(it.kcal*q),p:Math.round(it.p*q*10)/10,c:Math.round(it.c*q*10)/10,f:Math.round(it.f*q*10)/10,unit:g,unitName:'portion',l:it.u==='ml'?1:0},true);
    ids.push(window.__lastId);
   });
