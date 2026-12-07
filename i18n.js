@@ -446,8 +446,31 @@
   tellPhone();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { apply(); walk(); });
   else { apply(); walk(); }
+  /* Only the parts of the page that changed are translated, not the whole document on every
+     keystroke. Targets are collected and walked once, 10 ms later. */
+  var pend = [], ptimer = 0;
+  function flush() {
+    ptimer = 0;
+    if (busy) { ptimer = setTimeout(flush, 10); return; }
+    var list = pend; pend = [];
+    if (!list.length) return;
+    busy = true;
+    try {
+      if (list.length > 200) walkNode(document.body);
+      else for (var i = 0; i < list.length; i++) walkNode(list[i]);
+    } catch (e) { }
+    busy = false;
+  }
   try {
-    new MutationObserver(function () { if (L === 'ar' && !busy) setTimeout(walk, 10); })
-      .observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+    new MutationObserver(function (recs) {
+      if (L !== 'ar' || busy) return;
+      for (var i = 0; i < recs.length; i++) {
+        var t = recs[i].target;
+        if (!t) continue;
+        if (t.nodeType === 3) t = t.parentNode;
+        if (t && t.nodeType === 1 && pend.indexOf(t) < 0) pend.push(t);
+      }
+      if (!ptimer) ptimer = setTimeout(flush, 10);
+    }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   } catch (e) { }
 })();
