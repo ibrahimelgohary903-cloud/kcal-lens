@@ -362,7 +362,7 @@ try{if(window.matchMedia)matchMedia('(prefers-color-scheme: light)').addEventLis
  if(window.__langIcon)window.__langIcon();
  themeIcon()}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
-var AP=window.AndroidApp,REPO='ibrahimelgohary903-cloud/mymeal-app',upAsset=null;
+var AP=window.AndroidApp,REPO='ibrahimelgohary903-cloud/mymeal-app',upAsset=null,upTag='';
 function vnum(s){return String(s).replace(/^v/i,'').split('.').map(function(x){return parseInt(x,10)||0})}
 function vgt(a,b){a=vnum(a);b=vnum(b);for(var i=0;i<Math.max(a.length,b.length);i++){var x=a[i]||0,y=b[i]||0;if(x!==y)return x>y}return false}
 function checkUp(manual){var m=$('upmsg');if(manual){m.className='note';m.textContent='Checking...'}
@@ -371,9 +371,10 @@ function checkUp(manual){var m=$('upmsg');if(manual){m.className='note';m.textCo
   var tag=String(rel.tag_name||''),a=(rel.assets||[]).filter(function(z){return /\.apk$/i.test(z.name)})[0],cur=AP.versionName();
   if(!a){if(manual)m.textContent='Latest release has no APK file.';return}
   if(!vgt(tag,cur)){if(manual)m.textContent='You have the latest version ('+cur+').';return}
-  if(manual)m.textContent='';upAsset=a.browser_download_url;$('upver').textContent='Version '+tag.replace(/^v/i,'')+' is ready (you have '+cur+').';$('upnotes').textContent=String(rel.body||'').slice(0,240);$('uppr').textContent='';$('updo').disabled=false;$('upscr').hidden=false
+  if(manual)m.textContent='';upAsset=a.browser_download_url;upTag=tag;$('upver').textContent='Version '+tag.replace(/^v/i,'')+' is ready (you have '+cur+').';$('upnotes').textContent=String(rel.body||'').slice(0,240);$('uppr').textContent='';$('updo').disabled=false;var _skip='';try{_skip=localStorage.getItem('kl.upSkip')||''}catch(e){}
+  if(!(_skip&&_skip===tag))$('upscr').hidden=false
  }).catch(function(e){if(manual){m.className='note err';m.textContent='Could not check: '+(e&&e.message?e.message:e)}})}
-$('upchk').onclick=function(){checkUp(true)};$('uplater').onclick=function(){$('upscr').hidden=true};
+$('upchk').onclick=function(){checkUp(true)};window.checkUp=checkUp;$('uplater').onclick=function(){$('upscr').hidden=true;try{if(upTag)localStorage.setItem('kl.upSkip',upTag)}catch(e){}};
 $('updo').onclick=function(){if(!upAsset||!AP)return;$('updo').disabled=true;$('uppr').className='note';$('uppr').textContent='Downloading... 0%';AP.download(upAsset)};
 window.onDl=function(p){$('uppr').textContent='Downloading... '+p+'%'};
 window.onDlDone=function(){$('uppr').textContent='Downloaded. Tap Install in the Android screen.';$('updo').disabled=false};
