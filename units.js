@@ -49,7 +49,10 @@ window.KU=(function(){
   ['fruit','fruit'],['apple','fruit'],['banana','fruit'],['orange','fruit'],['pear','fruit'],
   ['peach','fruit'],['potato','fruit'],['fig','fruit'],['date','fruit'],['watermelon','fruit'],
   ['mango','fruit'],['guava','fruit'],['pomegranate','fruit'],['piece','piece'],
-  ['portion','portion'],['serving','portion'],['unit','portion']];
+  ['portion','portion'],['serving','portion'],['unit','portion'],
+  ['spoon','spoon'],['small','piece'],['medium','piece'],['large','piece'],['leaf','piece'],
+  ['strip','piece'],['chips','piece'],['block','piece'],['cake','piece'],['biscuit','piece'],
+  ['frankfurter','piece'],['drumstick','piece'],['container','pack'],['package','pack']];
  function lang(){try{return String((window.__L&&window.__L())||document.documentElement.lang||'en').indexOf('ar')===0?'ar':'en'}catch(e){return 'en'}}
  /* which unit kind a serving name means, or '' when the food is weighed */
  function kind(u){
@@ -69,7 +72,7 @@ window.KU=(function(){
   return w[3];
  }
  function phrase(n,k){return n+' '+word(k,n)}
- function unitLabel(k){var w=K[k];if(!w)return '';return lang()==='en'?w[5]:w[2]}
+ function unitLabel(k){var w=K[k];if(!w)return '';return lang()==='en'?w[5]:w[0]}
  function gtxt(g,liq){return g+' '+(lang()==='ar'?(liq?'مل':'جم'):(liq?'ml':'g'))}
  /* the unit of a food object, or null when it is eaten by weight */
  function of(f){
