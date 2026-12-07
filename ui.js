@@ -17,7 +17,7 @@ window.goTab=goTab;window.toast=toast;window.__viewDate=function(){return viewDa
 document.querySelectorAll('#tabbar button').forEach(function(b){b.onclick=function(){goTab(b.dataset.t)}});
 /* add context */
 function renderAddCtx(){var ar=(window.__L&&window.__L()==='ar');$('addto').textContent=(ar?'بيتضاف على ':'Adding to ')+dlabel(viewDate)+(ar?'، على إنه:':', as:');var C=$('mealchips');C.innerHTML='';MEALS.forEach(function(m){var b=el('button','chip'+(m[0]===curMeal?' on':''),m[1]);b.onclick=function(){curMeal=m[0];renderAddCtx()};C.appendChild(b)})}
-window.addItem=function(it,food,silent){var rec=food;Data.mutate(function(S,day){day(viewDate).items.push({id:(window.__lastId=Data.uid()),meal:curMeal,name:it.name,u:it.u||'g',g:it.g,kcal:it.kcal,p:it.p,c:it.c,f:it.f,t:Date.now(),th:it.th||null,hh:it.hh||null});
+window.addItem=function(it,food,silent){var rec=food;Data.mutate(function(S,day){day(viewDate).items.push({id:(window.__lastId=Data.uid()),meal:curMeal,name:it.name,u:it.u||'g',g:it.g,kcal:it.kcal,p:it.p,c:it.c,f:it.f,n:it.n||null,uk:it.uk||null,t:Date.now(),th:it.th||null,hh:it.hh||null});
   if(rec&&rec.name){S.recents=S.recents.filter(function(x){return x.name!==rec.name});S.recents.unshift({name:rec.name,kcal:rec.kcal,p:rec.p,c:rec.c,f:rec.f,unit:rec.unit,unitName:rec.unitName,l:rec.l?1:0});S.recents=S.recents.slice(0,12)}});
   var _ar=(window.__L&&window.__L()==='ar'),_T=window.__t||function(x){return x};
   toast(_ar?('اتضاف لـ'+_T(mealName(curMeal))+' ('+dlabel(viewDate)+')'):('Added to '+mealName(curMeal)+' ('+dlabel(viewDate)+')'));renderToday()};
@@ -46,7 +46,7 @@ function renderToday(){var AC=window.__accColors?window.__accColors():{a1:'#2aa8
   var tg=el('button','ic sm mtg','');tg.innerHTML=op?'<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>':'<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';tg.setAttribute('aria-label',(op?'Hide ':'Show ')+m[1]);
   tg.onclick=function(){openMeals[m[0]]=!op;saveMeals();renderToday()};h.appendChild(tg);
   var ad=el('button','ic sm','');ad.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';ad.setAttribute('aria-label','Add to '+m[1]);ad.onclick=function(){curMeal=m[0];goTab('add')};h.appendChild(ad);cd.appendChild(h);
-  if(op)its.forEach(function(i){var d=el('div','it row2');var l=el('span',null,i.name);l.appendChild(el('small',null,i.g+' '+(i.u||'g')+(i.vsecs?' \u00b7 voice '+i.vsecs+'s':'')));d.appendChild(l);
+  if(op)its.forEach(function(i){var d=el('div','it row2');var l=el('span',null,i.name);var _am=(i.n&&i.uk&&window.KU)?(KU.phrase(i.n,i.uk)+' \u00b7 '+KU.gtxt(i.g,i.u==='ml')):(i.g+' '+(i.u||'g'));l.appendChild(el('small',null,_am+(i.vsecs?' \u00b7 voice '+i.vsecs+'s':'')));d.appendChild(l);
    var rt2=el('div','row');rt2.style.gap='8px';rt2.style.alignItems='center';rt2.appendChild(el('span','k',i.kcal+' kcal'));
    if(i.vsecs&&window.VoiceStore){var pb=el('button','ic sm itv','');pb.innerHTML=SVV.play;pb.setAttribute('aria-label','Play the voice note');pb.title='Play the voice note';
     pb.onclick=function(ev){ev.stopPropagation();playItemVoice(i.id,pb)};rt2.appendChild(pb)}
